@@ -32,7 +32,7 @@ wrong model, and lessons that were never written down, so every helper found the
      at a time, one line per picture. The AI writes the prompts and checks the cards; the loop is free.
 4. **Lessons notes**, short and kept up to date after each batch: `rules/lessons-writing.md` (lines the fact-checker
    rejects and what to write instead) and the card rule's line-split prompt in `rules/card-image.md`.
-5. **Cheap checks first.** An identity-and-size gate (current company, company size, email, LinkedIn) on a small model
+5. **Cheap checks first.** An identity gate (sales buyer, current company on a public page, email, LinkedIn; company size is left to the folder filter) on a small model
    before any research. A lead that fails is reported, not researched.
 6. **Targets that survive.** 20 to 30 seats per lead (the user's call, 2026-12-15): the picker chooses people who come
    with a quotable fact across 12 to 15 accounts, instead of many names researched and dropped; GetLeads is uncapped.
