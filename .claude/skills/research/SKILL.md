@@ -89,8 +89,9 @@ the picker returns people who come with a quotable fact.
 folder runs out (say so). Before anything else, skip without research a lead whose title is not a sales or revenue
 buyer (VP/SVP/Head of Sales, CRO, sales director, a founder or CEO selling B2B): `mark_no_detail` "not a sales
 buyer". The researcher in step (a) is the gate: tell it to stop after 4 searches when no public non-LinkedIn page
-ties the person to the company now, and to say when the company is under about 200 employees; such a lead gets
-`mark_no_detail` with the reason, and **no account-picker runs for it**. Run (b) only after (a) passed.
+ties the person to the company now; such a lead gets `mark_no_detail` with the reason, and **no account-picker runs
+for it**. Company size is never a reason to skip a lead: the folder's filter already chose the sizes the operator
+wants (it may include 51-200 on purpose). Run (b) only after (a) passed.
 
 For each lead in the wave:
 
