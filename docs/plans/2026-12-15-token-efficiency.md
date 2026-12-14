@@ -34,8 +34,8 @@ wrong model, and lessons that were never written down, so every helper found the
    rejects and what to write instead) and the card rule's line-split prompt in `rules/card-image.md`.
 5. **Cheap checks first.** An identity gate (sales buyer, current company on a public page, email, LinkedIn; company size is left to the folder filter) on a small model
    before any research. A lead that fails is reported, not researched.
-6. **Targets that survive.** 20 to 30 seats per lead (the user's call, 2026-12-15): the picker chooses people who come
-   with a quotable fact across 12 to 15 accounts, instead of many names researched and dropped; GetLeads is uncapped.
+6. **Targets that survive.** Every relevant person, up to 30 seats per lead (the user's call, 2026-12-15): the picker chooses people who come
+   with a quotable fact at every account that fits, with no cap per account (updated 2026-12-15), instead of many names researched and dropped; GetLeads is uncapped.
 7. **The right model, set explicitly**: gate on Haiku; research, picking, sourcing, seats, checks on Sonnet (medium);
    plan on Sonnet (high). Never inherit the session's model.
 8. **Trim what every helper loads** (later, after the test): MEMORY.md out of the always-loaded notes; the writer's

@@ -79,11 +79,12 @@ each wave just before researching it (`claim_leads` with `limit` 5, or the wave'
 longer.
 
 **GetLeads budget.** GetLeads plan credits are not a constraint (Unlimited plan, see MEMORY.md): give
-`account-picker` a budget of 100 records per lead, whatever the offer's `target_credits_per_lead` says (0 there
+`account-picker` a budget of 300 records per lead, whatever the offer's `target_credits_per_lead` says (0 there
 still means web only), and do not ask. Wallet cash (`verify_emails`) is separate and still gets a quote and a yes.
 
-**Seats.** A proposal aims for **20 to 30 seats**. Seats are lost when a target has no fact beyond their title, so
-the picker returns people who come with a quotable fact.
+**Seats.** No set number of accounts and no cap per account: the picker takes every account that fits and every
+person there who matters to the sale, up to the app's 30 seats (the best 30 when more qualify). A person with nothing
+personal online keeps their seat on their account's news plus their confirmed role (a `company` fact).
 
 **Screen first, cheaply.** "Research N leads" means N leads that pass: keep claiming waves until N pass or the
 folder runs out (say so). Before anything else, skip without research a lead whose title is not a sales or revenue
@@ -105,9 +106,9 @@ b. `account-picker` with the lead's name, title, company, website, `industry`, `
 c. `researcher` on each target, at most 10 at a time in parallel: name, title, company, the naming page, the
    `linkedin_url` as a pointer only, and the first fact. A target's facts are the picker's first fact plus the
    researcher's.
-d. Drop a target left with no fact, or whose only fact is their title. If fewer than 20 targets are left, ask
-   `account-picker` once for more at new accounts (tell it who is kept and how many more are needed), then research
-   them.
+d. Drop a target left with no fact, or whose only fact is their title (an account-news fact with their confirmed
+   role counts). If fewer than 30 are left and the picker said more qualify, ask `account-picker` once for more
+   (tell it who is kept), then research them.
 e. With at least one target that has a fact: call Telltale `save_research` with `{ "lead_id", "targets", "facts" }`
    (targets in positions 1 to N in the picker's order, each with `name`, `title`, `company`, `company_domain`,
    `linkedin_url`, `why`, `source_url` and `facts`; `facts` the lead's own), which saves both and marks it
