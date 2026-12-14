@@ -26,7 +26,7 @@ Google Doc in Danilo's voice, with pictures of each gift); ready leads pushed to
 - Ask anything: "how many memos are ready?", "show me Louis's proposal", "why was this lead held from pushing?".
 
 Proposals follow Danilo's v16 (`reference/danilo-v16-proposal.pdf`) through the `proposal-copywriting` skill. Every
-picture is made on Higgsfield (Seedream 4.5, about 1 credit each) and checked before upload; handwritten cards are
+picture is made with BytePlus Seedream 5.0 flash ($0.018 each, no watermark) and checked before upload; handwritten cards are
 checked word by word.
 
 ## How it is set up

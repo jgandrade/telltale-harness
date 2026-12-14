@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up or check this machine for the Telltale harness - tools, claude.ai connectors (Telltale-web MCP, GetLeads, Instantly, Higgsfield, Google Docs), Claude in Chrome, Python for PDFs, Playwright, the one-time choices. Use on a new machine, when a tool or connector is missing, or when the user asks "is everything set up?".
+description: Set up or check this machine for the Telltale harness - tools, claude.ai connectors (Telltale-web MCP, GetLeads, Instantly, Google Docs), the BytePlus image key, Claude in Chrome, Python for PDFs, Playwright, the one-time choices. Use on a new machine, when a tool or connector is missing, or when the user asks "is everything set up?".
 ---
 
 # /setup
@@ -29,16 +29,17 @@ what is ready, what is missing, and the one thing they should do next.
 3. **The other connectors.** Look each one up with ToolSearch, then make one read-only call:
    - GetLeads: `mcp__claude_ai_Getleads_MCP__get_fair_use` (daily and monthly budget left).
    - Instantly: `mcp__claude_ai_Instantly_MCP__list_campaigns` with a small limit (count only).
-   - Higgsfield: `mcp__claude_ai_Higgsfield__balance` (credits). If only "Higgsfield AI" tools exist, that connector
-     is read-only: the full Higgsfield connector is needed to make pictures (https://higgsfield.ai/mcp).
+   - Pictures (BytePlus Seedream 5.0 flash): no connector; `node scripts/doctor.mjs` shows whether `ARK_API_KEY` is
+     set in the shell. If not, ask John for it and put it in the shell profile, never in this folder.
+   - Higgsfield (only if `.telltale/image-generator.txt` names it): `mcp__claude_ai_Higgsfield__balance` (credits).
    - Google Docs: present or not (optional; nothing to call).
    A connector with no tools: say it is missing and what it is for (SETUP.md §2).
 4. **Claude in Chrome.** Load `mcp__claude-in-chrome__tabs_context_mcp` with ToolSearch and call it. No tools, or no
    browser: the extension is not installed or Chrome is closed (SETUP.md §3). Do not open LinkedIn or click anything.
 5. **Python and PDFs.** Run `uv run --with pypdf python scripts/pdf-text.py reference/danilo-v16-proposal.pdf` and
    check that page 1 has text.
-6. **One-time choices.** If `.telltale/image-generator.txt` is missing, ask which generator to use (Higgsfield,
-   Seedream 4.5 is the suggestion; see [rules/image-generator.md](../../../rules/image-generator.md)) and write it.
+6. **One-time choices.** If `.telltale/image-generator.txt` is missing, ask which generator to use (BytePlus,
+   Seedream 5.0 flash is the suggestion; see [rules/image-generator.md](../../../rules/image-generator.md)) and write it.
 7. **The vault.** Run `node scripts/kb.ts check`; it should say `0 error(s)`.
 8. **Report.** One table: item, status (ready / missing / optional), next step. End with the first command to try:
    "find <a named person> and make a memo", or `/source <who> <rows>`.

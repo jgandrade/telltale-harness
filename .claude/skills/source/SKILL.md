@@ -63,8 +63,8 @@ This skill never calls the GetLeads connector's `export_contacts` or its enrichm
    offer, add the targets: "…, plus up to <target_credits_per_lead × n> credits for the people at their accounts
    (account-picker buys at most target_credits_per_lead GetLeads records per lead)", with `target_credits_per_lead`
    from `list_offers`; skip this when it is 0. Only if `.telltale/image-generator.txt` does not exist yet, ask in
-   the same message which image generator to use (the choices are in [rules/image-generator.md](../../../rules/image-generator.md); Higgsfield Seedream
-   4.5 is the suggestion) and create that file with the answer. This is the only question
+   the same message which image generator to use (the choices are in [rules/image-generator.md](../../../rules/image-generator.md); BytePlus Seedream
+   5.0 flash is the suggestion) and create that file with the answer. This is the only question
    in the run. A yes covers every step below; an answer with another filter or number replaces it.
    Do not spend credits before a yes.
 4. **Export.** Without a folder from step 2, call Telltale `create_folder` with `{ "offer_id", "kind": "filter",

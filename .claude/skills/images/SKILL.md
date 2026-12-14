@@ -9,7 +9,7 @@ Arguments: `$ARGUMENTS` (count, default 5, max 50; optional folder name; optiona
 
 Offer: use the offer id from the arguments if one was given. Otherwise call Telltale `list_offers`; if it
 returns one offer, use its id, and if it returns several, show them and ask which one. Reach Telltale's data only
-through the Telltale tools (and `node scripts/memo-image.mjs` for image files on disk). Never query a database
+through the Telltale tools (and `node scripts/image-generate.mjs` and `node scripts/memo-image.mjs` for image files on disk). Never query a database
 or look for ids anywhere else. If a tool is missing or fails, stop and report it.
 
 Folder (optional): if the arguments name a folder, call Telltale `list_folders` with the offer and match it by
@@ -21,7 +21,7 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
 2. Read [rules/image-generator.md](../../../rules/image-generator.md), [rules/gift-images.md](../../../rules/gift-images.md),
    [rules/seat-object-image.md](../../../rules/seat-object-image.md) and [rules/card-image.md](../../../rules/card-image.md), then `.telltale/image-generator.txt`: that file decides which generator to use;
    do not ask. Only if the file does not exist, ask the operator once with the choices in the image-generator note
-   (Higgsfield Seedream 4.5 first, as the suggestion) and create the file with the answer
+   (BytePlus Seedream 5.0 flash first, as the suggestion) and create the file with the answer
    before going on. "No pictures" ends this skill here.
 3. Call Telltale `list_memos_missing_images` with `{ "offer_id", "limit": <count> }` (and `folder_id`). Each item has
    `memo_id`, `name`, `company`, `true_detail` and `missing` (pictures without an image: `gift_index`, `title`,

@@ -11,6 +11,7 @@ or type `/setup`.
 | --- | --- |
 | `node scripts/lead-file.mjs peek inbox/<file>` | columns, row count and 3 sample rows of a CSV or TSV |
 | `node scripts/lead-file.mjs chunk inbox/<file>` | the file's sha256 and its rows in chunks for Telltale `import_leads` |
+| `node scripts/image-generate.mjs --prompt-file <path> --out <path.jpg>` | one 3:2 picture from BytePlus Seedream 5.0 flash, no watermark (needs `ARK_API_KEY` in the shell) |
 | `node scripts/memo-image.mjs --memo <id> --gift <n> --file <path>` | upload an image file on disk (needs `TELLTALE_MCP_TOKEN` in the shell) |
 | `node scripts/kb.ts check` | validate every note and link in the vault |
 | `node scripts/kb.ts index` | regenerate `home.md` |

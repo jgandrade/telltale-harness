@@ -42,7 +42,8 @@ to them.
   its tools are named `mcp__claude_ai_Telltale-web_MCP__<tool>`). The skills write them as Telltale `<tool>`, e.g.
   Telltale `list_offers`. If the connector is missing, say so and stop.
 - The other connectors: **Instantly MCP** (campaign copy), **Getleads MCP** (sourcing), and the image generator the
-  operator picked once in `.telltale/image-generator.txt`.
+  operator picked once in `.telltale/image-generator.txt` (BytePlus Seedream 5.0 flash through
+  `scripts/image-generate.mjs`, with `ARK_API_KEY` in the shell).
 - **A new campaign starts outside Telltale** (`/new-campaign`): draft Instantly and Sendr campaigns, one test lead
   with every variable, the copy locked in by the user; only then Telltale.
 - Use `/setup` (check the machine and connectors), `/source` (GetLeads), `/ingest`, `/research`, `/write`, `/images`, `/revise`, `/run`, `/push`,

@@ -5,7 +5,7 @@
  *
  *   node scripts/doctor.mjs
  *
- * Connectors (Telltale-web MCP, GetLeads, Instantly, Higgsfield, Claude in Chrome) live in claude.ai and cannot be
+ * Connectors (Telltale-web MCP, GetLeads, Instantly, Claude in Chrome) live in claude.ai and cannot be
  * seen from here: /setup checks them from Claude Code.
  */
 import { execSync } from "node:child_process";
@@ -60,7 +60,15 @@ check("v16 reference PDF", true, existsSync(pdf), existsSync(pdf) ? "reference/d
 
 const genFile = join(ROOT, ".telltale", "image-generator.txt");
 const gen = existsSync(genFile) ? readFileSync(genFile, "utf8").trim() : null;
-check("Image generator choice", false, Boolean(gen), gen ?? "not chosen yet", "/images asks once, or write `Higgsfield, Seedream 4.5` to .telltale/image-generator.txt");
+check("Image generator choice", false, Boolean(gen), gen ?? "not chosen yet", "/images asks once, or write `BytePlus, Seedream 5.0 flash` to .telltale/image-generator.txt");
+
+check(
+  "ARK_API_KEY",
+  false,
+  Boolean(process.env.ARK_API_KEY),
+  process.env.ARK_API_KEY ? "set in the shell" : "not set",
+  "Needed to make pictures (BytePlus Seedream 5.0 flash): ask John, put it in your shell profile (never in this folder)",
+);
 
 check(
   "TELLTALE_MCP_TOKEN",

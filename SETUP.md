@@ -12,7 +12,7 @@ this folder holds only the instructions, agents and scripts Claude uses to drive
 | --- | --- | --- |
 | A claude.ai account with Claude Code | runs the pipeline | yes |
 | Telltale web login | the web UI (folders, memos, pushes) | yes, ask John |
-| Claude Code connectors (claude.ai) | Telltale, GetLeads, Instantly, Higgsfield, Google Docs | Telltale yes, the rest per task |
+| Claude Code connectors (claude.ai) | Telltale, GetLeads, Instantly, Google Docs | Telltale yes, the rest per task |
 | Claude in Chrome (browser extension) | reading LinkedIn profiles, LinkedIn captures, pages that block fetches | yes for named people and `/images` captures |
 | Node.js 22.18+ (24 LTS recommended) | `scripts/*.mjs` and `scripts/kb.ts` | yes |
 | Git (and GitHub CLI `gh`, optional) | pulling harness updates | yes |
@@ -45,7 +45,6 @@ connected. Claude Code picks up claude.ai connectors by itself; there is no `.mc
 | **Telltale-web MCP** (custom connector) | `https://telltale-web.vercel.app/api/mcp` | everything; tools named `mcp__claude_ai_Telltale-web_MCP__<tool>` |
 | **Getleads MCP** | the connector directory (GetLeads) | `/source`, `/research` (missing emails), named people |
 | **Instantly MCP** | the connector directory (Instantly) | `/import-template`; pushes go through Telltale |
-| **Higgsfield** (the full connector, not "Higgsfield AI", which is read-only) | the connector directory, or https://higgsfield.ai/mcp | `/images` (Seedream 4.5, paid in credits) |
 | **Google Docs** | the connector directory | optional: reading a memo's Google Doc |
 
 Check: in Claude Code, ask "run Telltale connection_status". It answers whether Instantly, Google Docs and image
@@ -74,8 +73,11 @@ On Windows, Claude Code runs commands in Git Bash: install Git for Windows. Use 
 
 ## 5. One-time choices
 
-- **Image generator**: `.telltale/image-generator.txt`, one line, `Higgsfield, Seedream 4.5`. `/images` asks once if
+- **Image generator**: `.telltale/image-generator.txt`, one line, `BytePlus, Seedream 5.0 flash`. `/images` asks once if
   the file is missing. `.telltale/` is never committed.
+- **Image key**: pictures are made with BytePlus Seedream 5.0 flash (`scripts/image-generate.mjs`). Put
+  `ARK_API_KEY` in your shell profile (ask John; never in this folder). If John uses an endpoint id, add
+  `ARK_MODEL=ep-...` too.
 - **Upload token** (optional): to upload image files from disk, put `TELLTALE_MCP_TOKEN` in your shell profile
   (ask John). Never write it into this folder. Images with a public https link need no token (Telltale
   `set_memo_image`).
