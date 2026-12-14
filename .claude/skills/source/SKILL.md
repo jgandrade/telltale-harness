@@ -23,8 +23,9 @@ the same filters; Claude reaches them as:
 - Telltale `sourcing_filters`: every control in Sales Navigator's sections, each dropdown with its `options`
   (Sales Navigator's values, each mapped to the GetLeads values it searches), the dropdown values GetLeads cannot
   match (`hidden`) and the Sales Navigator filters it cannot search (`unmapped`). Free.
-- Telltale `count_leads` with `{ "filter" }`: the live count (free) and `history`, what earlier runs of the same
-  filter exported. `status: "counting"` means GetLeads is still counting: call it again with the `count_id`.
+- Telltale `count_leads` with `{ "filter", "offer_id" }`: the live count (free) and `history`, what earlier runs of
+  the same filter exported into that campaign (each campaign has its own no-repeat list; without `offer_id` the history
+  is empty). `status: "counting"` means GetLeads is still counting: call it again with the `count_id`.
 - Telltale `list_folders` with `{ "offer_id", "include_archived": true }`: the campaign's folders, each with its
   `filter_hash`, funnel and latest run.
 - Telltale `create_folder` with `{ "offer_id", "kind": "filter", "name", "filter", "idempotency_key" }`: makes the
@@ -40,7 +41,8 @@ the same filters; Claude reaches them as:
 - Telltale `get_sourcing_run`, `list_sourcing_runs`, `resume_sourcing_run`.
 
 This skill never calls the GetLeads connector's `export_contacts` or its enrichment tools: every export goes through
-`start_sourcing_run`, so no person is exported twice.
+`start_sourcing_run`, so no person is exported twice into the same campaign. Another campaign may export (and pay
+for) people this one already has.
 
 ## Steps
 
@@ -50,7 +52,7 @@ This skill never calls the GetLeads connector's `export_contacts` or its enrichm
    roles), leave it out and say so in the report; never fake it with a title or keyword. If the arguments are a run
    id, skip to step 5 with that run. If they name a filter folder, take its `filter` from Telltale `list_folders`
    and count it (step 2); the run goes into that folder.
-2. **Count (free).** Call Telltale `count_leads` with the filter, and again with its `count_id` while it says
+2. **Count (free).** Call Telltale `count_leads` with the filter and the campaign's `offer_id`, and again with its `count_id` while it says
    `counting`. Note `total` and `history`. If `history.running_id` is set, this filter is running now: report it and
    stop. If `history.runs` is above 0 and `history.remaining` is 0, every lead of it was exported already: report the
    last run and stop. If `history.runs` is above 0, the run exports what remains (Telltale ignores `rows`).
