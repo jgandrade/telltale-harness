@@ -54,6 +54,14 @@ to them.
   `MEMORY.md`: add a row when the user tells you a decision or a durable fact. The operator's one-time choices live in
   `.telltale/` (not shared).
 
+**More than 3 leads: run them in waves, never in this conversation.** When the operator asks to research or write
+more than 3 leads ("research 10 leads and create memos"), settle the campaign and folder, say in one sentence what
+will happen, and run `node scripts/run-waves.mjs --offer <offer id> --folder "<folder name>" --leads <n>` in the
+background (`run_in_background`). It runs fresh Sonnet sessions of 3 leads each, one after another, with no push,
+no removal, no GetLeads pull and no wallet spend; each wave ends with one RESULT line. Relay each wave's line as it
+finishes, and at the end report one line per memo (name, seats, page) and the skipped and held leads. Then run the
+usage report for the run's time window.
+
 **Running the pipeline (research, write, images, run): keep it cheap.** Never wrap a lead or a stage in a
 general-purpose helper; start the harness's named helpers directly, each with an output file in the run folder
 `.telltale/runs/<date>-<name>/<lead>/`, so it saves there and replies in one line. Call Telltale with

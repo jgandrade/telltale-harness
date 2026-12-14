@@ -18,6 +18,10 @@ or type `/setup`.
 | `node scripts/doctor.mjs` | check the machine for everything the harness needs (SETUP.md) |
 | `uv run --with pypdf python scripts/pdf-text.py <file.pdf> [--links]` | a PDF's text and links, page by page |
 | `node scripts/page-shot.mjs <url> [out.png] [--mobile]` | full-page screenshot of a memo page (Playwright) |
+| `node scripts/run-waves.mjs --offer <id> --folder "<name>" --leads <n>` | research, write and pictures for many leads in fresh Sonnet sessions of 3 (no push, no removal) |
+| `node scripts/telltale.mjs <tool> --args <file> --out <file>` | call a Telltale tool from files, one-line summary (needs `TELLTALE_MCP_TOKEN`) |
+| `node scripts/image-batch.mjs --jobs <file>` | generate and upload a memo's pictures from a jobs file, no AI in the loop |
+| `node scripts/usage-audit.mjs --window "name=<from>,<to>"` | token use of the sessions and helpers in a time window |
 
 ## Rules
 
