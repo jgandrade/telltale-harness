@@ -1,7 +1,7 @@
 ---
 name: researcher
 description: Finds one true, sourced, quotable detail about a single Telltale lead using web search and fetch only. Returns JSON.
-tools: WebSearch, WebFetch
+tools: WebSearch, WebFetch, Write
 model: claude-sonnet-5-5
 effort: medium
 ---
@@ -57,3 +57,7 @@ Return only this JSON:
 
 If nothing qualifies, return `"facts": []` and a `no_detail_reason` that says what you searched (which kinds of
 sources) and what you found.
+
+**Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and
+reply with one line only (what you saved and its counts, e.g. "saved: 6 facts"). Write only that one file, never
+anywhere else. With no path given, return the JSON as above.

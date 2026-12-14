@@ -1,7 +1,7 @@
 ---
 name: account-picker
 description: For one buyer lead of a `sends` offer, finds who their company sells to and picks 25 to 30 named people (2 to 3 at each of 12 to 15 lookalike accounts), each named on a public page with a first fact, using web search and the user's GetLeads connector. Returns JSON.
-tools: WebSearch, WebFetch, mcp__claude_ai_Getleads_MCP__get_available_columns, mcp__claude_ai_Getleads_MCP__get_available_values, mcp__claude_ai_Getleads_MCP__count_contacts, mcp__claude_ai_Getleads_MCP__search_contacts
+tools: WebSearch, WebFetch, mcp__claude_ai_Getleads_MCP__get_available_columns, mcp__claude_ai_Getleads_MCP__get_available_values, mcp__claude_ai_Getleads_MCP__count_contacts, mcp__claude_ai_Getleads_MCP__search_contacts, Write
 model: claude-sonnet-5-5
 effort: medium
 ---
@@ -67,3 +67,7 @@ Return only this JSON:
 {"sells_to": "<one sentence: the kind of account, who signs, who shapes the deal>", "customers_seen": ["<name>"], "targets": [{"position": 1, "name": "", "title": "", "company": "", "company_domain": "example.com", "linkedin_url": null, "why": "<why this account fits, in one sentence>", "source_url": "https://<the public page that names them>", "facts": [{"claim": "", "source_url": "https://...", "quote": "<exact text>", "kind": "company"}]}], "getleads": {"records_bought": 0, "note": "<what you searched, or why GetLeads was not used>"}, "shortfall": null}
 
 Positions run from 1, grouped by account (the account that matters most first; at each account the signer first).
+
+**Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and
+reply with one line only (what you saved and its counts, e.g. "saved: 6 facts"). Write only that one file, never
+anywhere else. With no path given, return the JSON as above.

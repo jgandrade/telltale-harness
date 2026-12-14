@@ -99,10 +99,11 @@ c. `researcher` on each target, at most 10 at a time in parallel: name, title, c
 d. Drop a target left with no fact, or whose only fact is their title. If fewer than 20 targets are left, ask
    `account-picker` once for more at new accounts (tell it who is kept and how many more are needed), then research
    them.
-e. With at least one target that has a fact: call Telltale `save_targets` with `{ "lead_id", "targets" }`
-   (positions 1 to N in the picker's order, each with `name`, `title`, `company`, `company_domain`, `linkedin_url`,
-   `why`, `source_url` and `facts`), then Telltale `save_facts` with the lead's facts, which marks it
-   researched. If the lead itself has no fact, or no target has one, call Telltale `mark_no_detail` with what
+e. With at least one target that has a fact: call Telltale `save_research` with `{ "lead_id", "targets", "facts" }`
+   (targets in positions 1 to N in the picker's order, each with `name`, `title`, `company`, `company_domain`,
+   `linkedin_url`, `why`, `source_url` and `facts`; `facts` the lead's own), which saves both and marks it
+   researched. A fact's `kind` is one of `role`, `company`, `achievement`, `content`, `other`. From a script, use
+   `node scripts/telltale.mjs save_research --args <file.json>` so the payload never passes through the conversation. If the lead itself has no fact, or no target has one, call Telltale `mark_no_detail` with what
    is missing ("no target with a true detail: …").
 
 Research agents never fetch linkedin.com; a `linkedin_url` is kept only for `/images`, which captures the profile in

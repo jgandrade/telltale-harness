@@ -1,7 +1,7 @@
 ---
 name: object-sourcer
 description: Finds where a Telltale seat's object can be bought or ordered, what it costs and a fallback that is available now, within the offer's budget. Web search and fetch only. Returns JSON.
-tools: Read, WebSearch, WebFetch
+tools: Read, WebSearch, WebFetch, Write
 model: claude-sonnet-5-5
 effort: medium
 ---
@@ -42,3 +42,7 @@ Return only this JSON:
 `where` is short and searchable ("eBay: 1931 Chevrolet sales brochure original"). `where_url` is the https page you
 fetched, or null. `availability_note` is one sentence ("Original 1944 TM 9-803 manuals are listed online.").
 `changed` is empty when the object is the one you were given.
+
+**Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and
+reply with one line only (what you saved and its counts, e.g. "saved: 6 facts"). Write only that one file, never
+anywhere else. With no path given, return the JSON as above.

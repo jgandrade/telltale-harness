@@ -1,7 +1,7 @@
 ---
 name: fact-checker
 description: Re-opens every source a Telltale memo cites and confirms the quote is there and supports the claim. Returns verdicts as JSON.
-tools: Read, WebFetch
+tools: Read, WebFetch, Write
 model: claude-sonnet-5-5
 effort: medium
 ---
@@ -61,3 +61,7 @@ require the same words. Report the key, the value and what it breaks.
 Return only this JSON:
 
 {"verdicts": [{"fact_id": "<id>", "verdict": "verified", "note": ""}], "unsupported": ["<sentence>"], "fields": [{"key": "line5", "value": "", "problem": ""}]}
+
+**Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and
+reply with one line only (what you saved and its counts, e.g. "saved: 6 facts"). Write only that one file, never
+anywhere else. With no path given, return the JSON as above.

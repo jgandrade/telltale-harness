@@ -1,7 +1,7 @@
 ---
 name: memo-writer
 description: Writes or revises one Telltale memo from given facts only, in the voice of the rules/ notes; for a `sends` offer, the proposal's written parts with one seat per target (the app's template writes the rest). No web access. Returns JSON.
-tools: Read
+tools: Read, Write
 model: claude-sonnet-5-5
 effort: high
 ---
@@ -155,3 +155,7 @@ never their words.
 
 `dropped` lists targets you left out (`{"target_id", "why"}`) and, like `fit`, is for the report only and is not
 saved.
+
+**Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and
+reply with one line only (what you saved and its counts, e.g. "saved: 6 facts"). Write only that one file, never
+anywhere else. With no path given, return the JSON as above.

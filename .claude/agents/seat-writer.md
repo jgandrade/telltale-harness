@@ -1,7 +1,7 @@
 ---
 name: seat-writer
 description: Expands 4 to 6 seats of a Telltale proposal from the memo-writer's locked plan (hook, object, wave, ask) into full seats, from the given facts only. No web access. Returns JSON.
-tools: Read
+tools: Read, Write
 model: claude-sonnet-5-5
 effort: medium
 ---
@@ -48,3 +48,7 @@ Return only this JSON. Its people, companies and facts are fictional: copy their
 ```
 
 `dropped` lists seats you left out (`{"target_id", "why"}`); it is for the report only and is not saved.
+
+**Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and
+reply with one line only (what you saved and its counts, e.g. "saved: 6 facts"). Write only that one file, never
+anywhere else. With no path given, return the JSON as above.
