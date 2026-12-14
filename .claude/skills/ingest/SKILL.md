@@ -20,9 +20,9 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
 3. Call Telltale `list_fields` with the offer id. Note every `lead` field's `source_key` (for example `icp`,
    `city`, `linkedIn`).
 4. Propose a column map as JSON:
-   - `email`: the column that holds the email, and `linkedin_url`: the column with the LinkedIn profile link. Map at
-     least one; map both when the file has both. A row without an email is imported by its LinkedIn URL and can be
-     pushed only after `set_lead_email`.
+   - `email`: the column that holds the email, and `linkedin_url`: the column with the LinkedIn profile link. We
+     keep only leads with both, so `linkedin_url` is required: if the file has no such column, say so and stop. A row
+     without an email is still imported, so `/research` can look it up (it is removed if none is found).
    - `first_name`, `last_name`, `company_name`, `website`: the matching columns, if present.
    - `attributes`: rename columns so they land on existing source keys, for example `{"LinkedIn URL": "linkedIn"}`.
      Only attributes the campaign has a lead field for are kept (Telltale `list_fields`: `source_key` of each
@@ -39,7 +39,8 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
    with `{ offer_id, file_name, sha256, chunk_index, chunk_total, column_map, rows }` (and `folder_id` when the user
    chose a folder), where `rows` is that array
    exactly as written. If a call says the column map does not fit the file, fix the map and start again at chunk 0.
-   Never change, add or drop a row.
+   Never change, add or drop a row, with one exception: leave out rows with an empty LinkedIn URL, and report how
+   many were left out.
 6. Add up the calls and report the folder they went into (`folder_id`), `dropped_columns` if any, then new, existing and invalid counts and the first invalid
    rows. A repeated chunk or file is a no-op; that is fine. Then delete `chunks_dir`.
 7. Move the file: `mv "inbox/<file>" inbox/_imported/`.

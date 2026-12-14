@@ -70,7 +70,8 @@
       "mcp__claude_ai_Telltale-web_MCP__retry_push_batch",
       "mcp__claude_ai_Telltale-web_MCP__remove_person",
       "mcp__claude_ai_Telltale-web_MCP__start_sourcing_run",
-      "mcp__claude_ai_Telltale-web_MCP__create_memo_from_template"
+      "mcp__claude_ai_Telltale-web_MCP__create_memo_from_template",
+      "mcp__claude_ai_Getleads_MCP__verify_emails"
     ],
     "deny": [
       "Read(/.env)",

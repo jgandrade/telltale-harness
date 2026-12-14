@@ -22,6 +22,11 @@ or type `/setup`.
 
 - Telltale `push_leads`, `retry_push_batch`, `remove_person` and `start_sourcing_run` (it spends GetLeads credits)
   need `confirm: true` and sit on the ask list: run them only after the user said yes.
+- We keep only leads with both an email (work or personal) and a LinkedIn URL. A row with no LinkedIn URL is not
+  imported. A lead whose email nobody can find is never researched or written, and is removed (Telltale
+  `remove_person`, after the user's yes to the named list).
+- Before an Instantly push, `/push` holds personal addresses and bounce-checks the rest with GetLeads
+  `verify_emails` (wallet cash: quote it and get a yes first).
 - Every lead is in exactly one folder of its campaign (a GetLeads filter, a lead file, or Hand-picked). Folders
   are flat. `create_folder`, `start_sourcing_run` and `push_leads` take an `idempotency_key`: make one per action
   and send the same key on a retry, so nothing is made, spent or pushed twice.
@@ -34,7 +39,7 @@ The folder is an Obsidian vault. Start at [home.md](home.md). What a note may co
 How a batch moves: [pipeline.md](pipeline.md). What we decided: [MEMORY.md](MEMORY.md). A hook checks each note as it
 is written.
 
-Skills: `setup`, `source`, `ingest`, `research`, `write`, `images`, `revise`, `run`, `push`, `import-template`,
+Skills: `new-campaign`, `setup`, `source`, `ingest`, `research`, `write`, `images`, `revise`, `run`, `push`, `import-template`,
 `proposal-copywriting` (Danilo's v16 craft for every proposal line, learned from
 `reference/danilo-v16-proposal.pdf`); agents
 `researcher`, `account-picker`, `memo-writer`, `seat-writer`, `object-sourcer`, `fact-checker` (all on Claude Sonnet 5.5;
@@ -49,6 +54,7 @@ say so instead of reading around.
 
 | Task | Skill | Read |
 | --- | --- | --- |
+| Start a campaign: Instantly and Sendr drafts, test lead, copy locked in, then Telltale | [/new-campaign](.claude/skills/new-campaign/SKILL.md) | the copy document |
 | Set up or check this machine, a missing tool or connector | [/setup](.claude/skills/setup/SKILL.md) | [SETUP.md](SETUP.md) |
 | Pull leads from GetLeads for a campaign | [/source](.claude/skills/source/SKILL.md) | the campaign's brief in `offers/`, Telltale `sourcing_filters` |
 | Import a lead file | [/ingest](.claude/skills/ingest/SKILL.md) | nothing in the vault |

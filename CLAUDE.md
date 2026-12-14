@@ -5,11 +5,46 @@ This folder is the **Telltale harness**: the skills, agents and rules for runnin
 Claude Code. It holds no app code. Telltale itself runs at https://telltale-web.vercel.app and is reached only
 through its tools. A new machine starts with [SETUP.md](SETUP.md) or `/setup`.
 
+## Who uses this: marketers, not engineers
+
+The people here are marketing experts. They do not know what a skill, a command or an LLM is. You bring the workflow
+to them.
+
+- **Pick the skill yourself** from what they say in plain words, and follow it. Never ask them to type a command or
+  name a skill. Where a skill says "use when the user types /x", their plain request counts: open
+  `.claude/skills/<name>/SKILL.md` and follow it.
+
+  | They say something like | Skill |
+  | --- | --- |
+  | "new campaign", "new audience", "here is the copy" | `new-campaign` |
+  | "get me leads", "find 50 VPs of sales" | `source` |
+  | "here is a list", a file in `inbox/` | `ingest` |
+  | "look these people up" | `research` |
+  | "write the memos" / "add the pictures" | `write` / `images` |
+  | "change this memo", "I left comments" | `revise` |
+  | "do the whole thing" | `run` |
+  | "send them", "add them to Instantly or Sendr" | `push` |
+  | "bring in the Instantly emails" | `import-template` |
+  | something is not connected or not working | `setup` |
+
+- **Always ask before acting.** Before a step that creates or changes something, spends credits or money, sends, or
+  removes, say in one or two plain sentences what will happen and ask. Ask for missing details one at a time, with
+  your recommendation first. Reading, counting and previewing need no question. A yes the skill already covers is
+  not asked again.
+- **Lead them to the next step.** When a step is done, say what it produced and ask whether to do the next one in the
+  [pipeline](pipeline.md).
+- **Plain words.** Say "fill-in field" for a variable, "email steps" for a sequence, "move into the campaign" for a
+  push. No tool names, ids, JSON or command names unless they ask.
+
+## The harness
+
 - Telltale's tools come from the claude.ai connector **Telltale-web MCP** (`https://telltale-web.vercel.app/api/mcp`;
   its tools are named `mcp__claude_ai_Telltale-web_MCP__<tool>`). The skills write them as Telltale `<tool>`, e.g.
   Telltale `list_offers`. If the connector is missing, say so and stop.
 - The other connectors: **Instantly MCP** (campaign copy), **Getleads MCP** (sourcing), and the image generator the
   operator picked once in `.telltale/image-generator.txt`.
+- **A new campaign starts outside Telltale** (`/new-campaign`): draft Instantly and Sendr campaigns, one test lead
+  with every variable, the copy locked in by the user; only then Telltale.
 - Use `/setup` (check the machine and connectors), `/source` (GetLeads), `/ingest`, `/research`, `/write`, `/images`, `/revise`, `/run`, `/push`,
   `/import-template`. Push only after the user says yes to the preview.
 - Reach pipeline data only through the Telltale tools (offers via `list_offers`), never a database.
@@ -26,7 +61,7 @@ through its tools. A new machine starts with [SETUP.md](SETUP.md) or `/setup`.
 A missing email or a weak website (none, or a hosting address like `*.vercel.app`): find it any way you judge best,
 as `/source` step 6 says. Import the person into the campaign's **Hand-picked** folder: Telltale `create_folder`
 with `kind: "hand_picked"` (and a new `idempotency_key`) returns it, and its id goes to `import_leads` as
-`folder_id`. **No email is not a stop.** Import the person with their LinkedIn URL instead
-(`column_map.linkedin_url`); they are researched and written like anyone, and only pushing waits until
-`set_lead_email` gives them one. **A poor fit is not a stop either:** when the operator names the person, write the
-memo and report the writer's `fit`. Stop only when you cannot tell which person they mean.
+`folder_id`. **We keep only people with an email and a LinkedIn URL** (AGENTS.md). Look for the email before
+importing; if there is none to be found, or no LinkedIn profile, say so and do not import or write them. **A poor fit
+is not a stop:** when the operator names the person, write the memo and report the writer's `fit`. Stop also when you
+cannot tell which person they mean.

@@ -40,23 +40,33 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
 
 ## Leads with no email
 
-A lead that cannot be pushed is not worth researching, so settle the email before step 2 (and before step (a) of a
-`sends` offer). For every claimed lead whose prospect has no `email` but has a `linkedin_url`:
+We keep only leads with an email and a LinkedIn URL, so settle both before step 2 (and before step (a) of a
+`sends` offer). A claimed lead with no `linkedin_url` is not researched: report it as "no LinkedIn URL: held" (it is
+left claimed and goes back to `new` on its own). For every claimed lead whose prospect has no `email`:
 
-1. If the GetLeads tools are not connected, skip this section: research the lead as usual (it is pushed only after
-   `set_lead_email`).
+1. If the GetLeads tools are not connected, do not research these leads and do not remove them: say the lookup could
+   not run.
 2. Ask once before the first lookup: "GetLeads can look up the email of <n> leads without one: up to <n> credits
-   (one per email found, none when nothing is found). OK?" A no means skip this section. Never ask again in the run.
+   (one per email found, none when nothing is found). OK?" A no means those leads are not researched and not removed.
+   Never ask again in the run.
 3. Call `getleads_get_emails_from_linkedin_batch` with the leads' `linkedin_url`s (at most 50 per call), and
    `limit_per_item` 3 so a work address is not crowded out by personal ones.
 4. For each lead, take the first **work** email in the result. If there is none, take the first **personal** email
    (`data.personal_emails`). Call Telltale `set_lead_email` with `{ "lead_id", "email" }`. A `conflict` answer (the
    email belongs to someone else in Telltale, or was removed on request) counts as no email: try the next address, then
    give up on the lead.
-5. A lead with no email found: call Telltale `mark_no_detail` with `{ "lead_id", "reason": "no email found" }`. Do
-   not research it.
-6. Report one line per lead: "email found (work)", "email found (personal)" or "no email found: skipped", and the
+5. When GetLeads finds nothing, look on the web as `/source` step 6 says (the person's and company's sites,
+   GitHub, their LinkedIn contact info in Chrome). Save only an address you can point to.
+6. Still none: call Telltale `mark_no_detail` with `{ "lead_id", "reason": "no email found" }` and do not research it.
+7. Report one line per lead: "email found (work)", "email found (personal)" or "no email found", and the
    credits used.
+8. **Remove the leads with no email**, once, at the end of the run. Name them and ask: "Remove <names>? No email was
+   found. This permanently deletes each person from Telltale, in every campaign, and blocks their LinkedIn URL from
+   being imported again." After a yes, call Telltale `remove_person` with `{ "lead_id", "confirm": true }` for each
+   named lead. Without a yes they stay as `no_detail`: never written or pushed.
+
+Bounce checking happens later, in `/push`. A personal address is saved so the person can be researched, but
+`/push` keeps it off Instantly: that person is reached through Sendr.
 
 A lead that already has an email costs nothing here. Never guess an address from a name and a domain, and never
 save one the lookup did not return.

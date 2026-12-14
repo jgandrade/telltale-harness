@@ -32,7 +32,8 @@ this folder holds only the instructions, agents and scripts Claude uses to drive
 
 The folder's `.claude/settings.json` sets the model (Claude Sonnet 5.5, medium effort), allows the read-only Telltale
 tools, and puts every action that spends money or sends something on the ask list (`push_leads`,
-`retry_push_batch`, `remove_person`, `start_sourcing_run`, `create_memo_from_template`). Do not loosen it.
+`retry_push_batch`, `remove_person`, `start_sourcing_run`, `create_memo_from_template`, GetLeads `verify_emails`). Do
+not loosen it.
 
 ## 2. Connectors (claude.ai → Settings → Connectors)
 

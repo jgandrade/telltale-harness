@@ -79,7 +79,7 @@ This skill never calls the GetLeads connector's `export_contacts` or its enrichm
    "status": "new" }`. These are the folder's new leads (this run's, and any an earlier run left new); take the
    first `<n>`. If none are new, report and stop.
 6. **Missing email or weak website? Find them yourself.** A lead without an email was imported by its LinkedIn
-   URL. The goal is the person's real work email and their own website (not a hosting address like `*.vercel.app` when a better one
+   URL. We keep only leads with both. The goal is the person's real work email and their own website (not a hosting address like `*.vercel.app` when a better one
    exists). How you get them is your call: web search, the company's and the person's own sites, GitHub (profile,
    commits), talks, podcasts, directories, and the LinkedIn URL. To read a page's text, `defuddle parse <url> --md`
    ([defuddle](../defuddle/SKILL.md)) is cleaner than WebFetch. WebFetch and defuddle only get LinkedIn's login wall, so open the profile in the
@@ -87,7 +87,9 @@ This skill never calls the GetLeads connector's `export_contacts` or its enrichm
    (never click Connect, Follow or Message). Two limits only: no paid lookups beyond the credits the operator agreed
    to, and every email comes from somewhere you can point to. If the best you have is an inference (say, the
    company's published address pattern applied to the name), say so and let the operator confirm it. Save a found
-   email with Telltale `set_lead_email`. A lead still without one is researched and written now and pushed later.
+   email with Telltale `set_lead_email`. A lead still without one goes to step 7, whose "Leads with no email" section
+   tries GetLeads; with none found it is not researched or written, and is removed after the user's yes (ask at the
+   report, step 10, so the run is not interrupted).
 7. **Research.** Follow `.claude/skills/research/SKILL.md` (for a `sends` offer, its "proposal" section, with the GetLeads budget agreed in step 3, so it does not ask again), but in step 1 call Telltale `claim_leads` with
    `{ "offer_id", "lead_ids": <the run's lead ids> }` instead of a limit, 25 ids at a time (5 at a time, one wave each, for a `sends`
    offer), until every lead of the run is claimed. Give each researcher the person's title and the filter's
