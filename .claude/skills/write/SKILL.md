@@ -90,6 +90,14 @@ is a whole proposal, laid out and written like Danilo's v16 proposal ([rules/pro
   `seat-writer` at `high` expands it. Check again only the frame or the seats that changed (keep the verdicts of the
   rest), and tell the fact-checker which of their facts are already verified: it fetches only the new ones. If anything still fails, do not retry: skip the memo and report it for human review, naming the parts that
   failed and why.
+- **Files, not conversation.** Give every helper above its inputs as files in the lead's run folder (`unwritten.json`
+  from `list_unwritten`, `template.json` from `get_email_template`, `../fields.json`) and an output path: `plan.json`,
+  `objects-<a>-<b>.json`, `seats-<a>-<b>.json`, `check-<part>.json`. Writers read
+  [rules/lessons-writing.md](../../../rules/lessons-writing.md) first. Fact-checkers return, for every unsupported
+  sentence, the exact replacement wording (`fix`): apply those fixes to the draft by script, and send a part back
+  to a writer only when a fix cannot be applied. Assemble with `node scripts/proposal-assemble.mjs <lead dir>` and
+  save with `node scripts/telltale.mjs save_memo --args <lead dir>/save-memo.json` (`proposal-assemble.mjs <dir>
+  --save <verdicts.json>` builds it).
 - Step 7: save with `gift_ideas: []`, `sends` (without `dropped` and `fit`), no `seat`, and verdicts for the buyer's
   and the seats' facts. If `save_memo` answers `invalid_input` (a wave without a seat, a calendar week not in
   `weeks`, a fact that is not that target's), fix only what it names and save once more.

@@ -85,6 +85,13 @@ still means web only), and do not ask. Wallet cash (`verify_emails`) is separate
 **Seats.** A proposal aims for **20 to 30 seats**. Seats are lost when a target has no fact beyond their title, so
 the picker returns people who come with a quotable fact.
 
+**Screen first, cheaply.** "Research N leads" means N leads that pass: keep claiming waves until N pass or the
+folder runs out (say so). Before anything else, skip without research a lead whose title is not a sales or revenue
+buyer (VP/SVP/Head of Sales, CRO, sales director, a founder or CEO selling B2B): `mark_no_detail` "not a sales
+buyer". The researcher in step (a) is the gate: tell it to stop after 4 searches when no public non-LinkedIn page
+ties the person to the company now, and to say when the company is under about 200 employees; such a lead gets
+`mark_no_detail` with the reason, and **no account-picker runs for it**. Run (b) only after (a) passed.
+
 For each lead in the wave:
 
 a. `researcher` on the lead, as in step 2 (with its `fields_to_fill`), told to look first for a timing signal (a round,

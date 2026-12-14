@@ -54,6 +54,14 @@ to them.
   `MEMORY.md`: add a row when the user tells you a decision or a durable fact. The operator's one-time choices live in
   `.telltale/` (not shared).
 
+**Running the pipeline (research, write, images, run): keep it cheap.** Never wrap a lead or a stage in a
+general-purpose helper; start the harness's named helpers directly, each with an output file in the run folder
+`.telltale/runs/<date>-<name>/<lead>/`, so it saves there and replies in one line. Call Telltale with
+`node scripts/telltale.mjs <tool> --args <file> --out <file>` (keys loaded per command from the Windows user
+environment, never printed). Never paste pages, payloads or full tool replies into the conversation. Save the start
+time first; end the report with `node scripts/usage-audit.mjs --window "run=<start>,"`. Why and how:
+[docs/plans/2026-12-15-token-efficiency.md](docs/plans/2026-12-15-token-efficiency.md).
+
 **Asked for one named person** ("find X and make a memo"): look them up in this order and go on without asking.
 1. GetLeads first: one `search_contacts` by name with `limit` 1 to 3 (a credit per record; no question for this).
 2. Their LinkedIn profile in Claude in Chrome, when those tools are connected (read it; never click anything).

@@ -27,6 +27,10 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
    `memo_id`, `name`, `company`, `true_detail` and `missing` (pictures without an image: `gift_index`, `title`,
    `text`). If it returns none and the offer's `memo_format` is not `sends`, say every ready memo has its images and
    stop.
+   **With BytePlus (the default), no AI in the loop:** write every missing item's prompt into one jobs file per memo
+   (`[{ "memo", "gift", "prompt", "out" }]`, done by one helper per memo that reads these notes), then run
+   `node scripts/image-batch.mjs --jobs <file> --parallel 6`: it generates and uploads them all, cards included
+   (no read-back). Then go to step 7. Steps 4 and 5 below describe one picture by hand.
 4. For each missing item, write the prompt as those notes describe and generate the image with
    the chosen generator. `gift_index` 0 is the seat object: its title is the object and its text the plate; make
    the mockup photo ("What lands on their desk") from the seat-object-image note. On a `sends` memo:
