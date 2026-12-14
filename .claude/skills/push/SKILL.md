@@ -23,9 +23,10 @@ tool is missing or fails, stop and report it.
    its id as `folder_id` to `preview_push` and `push_leads`: only its leads are pushed.
    Call Telltale `list_campaigns` with the channel. Match the campaign from the arguments by id or name. If none was
    given, suggest the folder's remembered one (`instantly_campaign_id` or `sendr_campaign_id` from `list_folders`),
-   else for Instantly the campaign the email template was imported from (Telltale `get_email_template`:
-   `template.source_campaign_id`). If the Instantly campaign is not that source campaign, say its copy may not fit
-   the written lines and offer `/import-template` first. If several match or there is nothing to suggest, show the
+   else for Instantly the campaign the folder's email template was imported from (Telltale `get_email_template`
+   with the `folder_id`: `template.source_campaign_id`). If the Instantly campaign is not that source campaign, say
+   its copy may not fit the written lines and offer `/import-template` for the folder first. Every folder in the
+   push needs its own email template; `preview_push` names a folder whose copy blocks it. If several match or there is nothing to suggest, show the
    active campaigns and ask which one.
 2. Call Telltale `preview_push` with the offer and the campaign (and `lead_ids` or `icp` if the user narrowed
    it, and `limit` if they said how many, e.g. "100 today": the next ready leads, oldest memo first). Show the counts per status and, for held leads, why (already pushed, missing field, rewrite requested, no

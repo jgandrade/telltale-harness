@@ -22,13 +22,16 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
 
 1. Call Telltale `list_fields` with the offer id. Keep the active `written` fields: key, instruction,
    example, max_length, required. These go in `variables`. Do not write `memo_url`; the app fills it.
-   Then call Telltale `get_email_template` with the offer id. If `problems` is not empty, say so at the start and
-   in the report (pushing is blocked until it is fixed). Keep `slots`: for each written field, every enabled
-   place it sits in the copy with the text `before` and `after` it.
 2. Call Telltale `list_unwritten` with `{ "offer_id", "limit": <count> }` (and `folder_id`). Each item has `lead_id`,
-   `prospect` and `facts` (each with `id`, `claim`, `source_url`, `quote`). If it returns none, say so and stop.
+   `folder_id`, `prospect` and `facts` (each with `id`, `claim`, `source_url`, `quote`). If it returns none, say so and stop.
+   Each lead folder has its own email template. Call Telltale `get_email_template` once per `folder_id` among the
+   items. Keep each folder's `slots`: for each written field, every enabled place it sits in that folder's copy with
+   the text `before` and `after` it; a field with no slots is not in that copy (write it anyway, it is not sent).
+   If a folder's `problems` is not empty, say so at the start and in the report (pushing that folder is blocked
+   until it is fixed); a folder with no template at all: skip its leads and say "add the folder's email template
+   first" (its lines could not be checked against any copy).
 3. For up to 5 leads at a time, in parallel, start a `memo-writer` agent. Give it the offer id, the prospect (with its
-   attributes: city, title, icp), the facts with their ids, the written fields and their slots, and tell it to read
+   attributes: city, title, icp), the facts with their ids, the written fields and the slots of the lead's folder, and tell it to read
    [rules/memo-voice.md](../../../rules/memo-voice.md), [rules/reader-memo.md](../../../rules/reader-memo.md), [rules/seat.md](../../../rules/seat.md) and the offer brief. It returns JSON with `headline`, `true_detail`, `body`,
    `gift_ideas`, `cta`, `variables`, `cited_fact_ids`, `seat` (with an object idea: `name`, `plate`, `why`) and `fit`.
 4. For each draft, start an `object-sourcer` agent with the offer id, the seat's object idea, the `true_detail` and

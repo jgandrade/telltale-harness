@@ -22,7 +22,7 @@ Google Doc in Danilo's voice, with pictures of each gift); ready leads pushed to
 - Drop a CSV in `inbox/` and type `/ingest`.
 - `/research`, `/write`, `/images`, `/revise`, or `/run` for all of them.
 - `/push`: shows what would go to Instantly or Sendr and pushes only after you say yes.
-- `/import-template`: copies an Instantly campaign's email copy into a Telltale campaign.
+- `/import-template`: copies an Instantly campaign's email copy into a Telltale lead folder (each folder has its own).
 - Ask anything: "how many memos are ready?", "show me Louis's proposal", "why was this lead held from pushing?".
 
 Proposals follow Danilo's v16 (`reference/danilo-v16-proposal.pdf`) through the `proposal-copywriting` skill. Every

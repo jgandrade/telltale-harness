@@ -36,13 +36,15 @@ or activate a campaign: the user does that.
    test lead in Instantly and test-runs Sendr on their own profile. Ask: "Are the copy and variables locked in?" Make
    the changes they want and ask again. Do not go on without a yes.
 6. **Telltale.** With the variables locked:
-   - [/import-template](../import-template/SKILL.md) takes the Instantly campaign's copy into the Telltale campaign
-     (a new one if needed) and adds its fields. Field keys are exactly the Instantly variable names; lines written per
-     lead are `written` fields.
+   - [/import-template](../import-template/SKILL.md) adds the copy's fields to the Telltale campaign (a new one if
+     needed) and takes the Instantly campaign's copy into the lead folder that will push to it: each lead folder has
+     its own email template. A new campaign has no folder yet, so run it again for the folder once `/source` or
+     `/ingest` makes one. Field keys are exactly the Instantly variable names; lines written per lead are `written`
+     fields.
    - A new campaign needs its brief in `offers/<offer id>.md` before `/write`: write it when the user asks.
    - Sendr needs a column for every field Telltale sends, plus the LinkedIn URL and `memo_url`: `preview_push` with
      `channel: "sendr"` names what is missing in `unmapped`.
    - Then the pipeline: `/source` or `/ingest`, `/research`, `/write`, `/images`, `/push` ([pipeline](../../../pipeline.md)).
 
-A later change to the copy or a variable goes back to step 4 for that change, then `/import-template` again; offer
-`/revise` for memos whose written lines no longer fit.
+A later change to the copy or a variable goes back to step 4 for that change, then `/import-template` again for each
+folder that uses that copy; offer `/revise` for memos whose written lines no longer fit.

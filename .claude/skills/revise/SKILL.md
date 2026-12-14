@@ -15,8 +15,9 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
 1. Call Telltale `list_feedback` with the offer id. It returns `rewrites` (with the admin's `note`),
    `comments` (open Doc comments: `comment_id`, `author`, `text`, `quoted`) and `missing` (ready memos without a
    required written field, with `fields`). Group everything by `memo_id`. If all three are empty, say so and stop.
-2. Call Telltale `list_fields` once for the written fields' instructions, and `get_email_template` once for their
-   `slots`; give both to every writer.
+2. Call Telltale `list_fields` once for the written fields' instructions. Each lead folder has its own email
+   template: once you have a memo's lead (`get_memo` returns `lead.folder_id`), call `get_email_template` with that
+   `folder_id` (once per folder) for the `slots`, and give each writer the fields and its lead's folder's slots.
 3. For each memo, call Telltale `get_memo` with its `memo_id`. It returns the current version, the prospect,
    every fact with its id, and the fields. Then start a `memo-writer` agent (up to 5 in parallel) with: the offer
    id, the prospect, the current version, the note and comments to apply, the fields to fill, and the facts with ids.

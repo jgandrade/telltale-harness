@@ -12,7 +12,8 @@ updated: 2026-12-14
 Answers: *how does a batch of leads go from "found" to "pushed", and which skill does each step?*
 
 A new campaign first goes through [/new-campaign](.claude/skills/new-campaign/SKILL.md): Instantly and Sendr drafts,
-one test lead, the copy and variables locked in, then `/import-template`. Then:
+one test lead, the copy and variables locked in, then `/import-template` (once per lead folder: each has its own
+email template). Then:
 
 ```
 0. SOURCE    /source   a Telltale filter → its folder (create_folder) → start_sourcing_run → GetLeads export,
