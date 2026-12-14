@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "claude-sonnet-5-5",
+  "effortLevel": "medium",
+  "permissions": {
+    "allow": [
+      "Bash(node scripts/kb.ts check)",
+      "Bash(node scripts/kb.ts index)",
+      "Bash(node scripts/lead-file.mjs peek *)",
+      "Bash(node scripts/lead-file.mjs chunk *)",
+      "Bash(defuddle parse *)",
+      "Bash(node scripts/page-shot.mjs *)",
+      "Bash(uv run --with pypdf python scripts/pdf-text.py *)",
+      "Bash(node scripts/doctor.mjs)",
+      "mcp__claude_ai_Telltale-web_MCP__list_offers",
+      "mcp__claude_ai_Telltale-web_MCP__update_offer",
+      "mcp__claude_ai_Telltale-web_MCP__create_offer",
+      "mcp__claude_ai_Telltale-web_MCP__sourcing_filters",
+      "mcp__claude_ai_Telltale-web_MCP__count_leads",
+      "mcp__claude_ai_Telltale-web_MCP__get_sourcing_run",
+      "mcp__claude_ai_Telltale-web_MCP__list_sourcing_runs",
+      "mcp__claude_ai_Telltale-web_MCP__resume_sourcing_run",
+      "mcp__claude_ai_Telltale-web_MCP__get_email_template",
+      "mcp__claude_ai_Telltale-web_MCP__save_email_template",
+      "mcp__claude_ai_Telltale-web_MCP__import_email_template",
+      "mcp__claude_ai_Instantly_MCP__get_campaign",
+      "mcp__claude_ai_Instantly_MCP__list_campaigns",
+      "mcp__claude_ai_Telltale-web_MCP__import_leads",
+      "mcp__claude_ai_Telltale-web_MCP__list_leads",
+      "mcp__claude_ai_Telltale-web_MCP__get_lead",
+      "mcp__claude_ai_Telltale-web_MCP__set_lead_email",
+      "mcp__claude_ai_Telltale-web_MCP__set_lead_attributes",
+      "mcp__claude_ai_Telltale-web_MCP__pipeline_stats",
+      "mcp__claude_ai_Telltale-web_MCP__list_fields",
+      "mcp__claude_ai_Telltale-web_MCP__list_folders",
+      "mcp__claude_ai_Telltale-web_MCP__create_folder",
+      "mcp__claude_ai_Telltale-web_MCP__archive_folder",
+      "mcp__claude_ai_Telltale-web_MCP__save_field",
+      "mcp__claude_ai_Telltale-web_MCP__archive_field",
+      "mcp__claude_ai_Telltale-web_MCP__claim_leads",
+      "mcp__claude_ai_Telltale-web_MCP__save_facts",
+      "mcp__claude_ai_Telltale-web_MCP__save_targets",
+      "mcp__claude_ai_Telltale-web_MCP__list_seats",
+      "mcp__claude_ai_Telltale-web_MCP__mark_no_detail",
+      "mcp__claude_ai_Telltale-web_MCP__list_facts",
+      "mcp__claude_ai_Telltale-web_MCP__list_unwritten",
+      "mcp__claude_ai_Telltale-web_MCP__list_memos",
+      "mcp__claude_ai_Telltale-web_MCP__memo_stats",
+      "mcp__claude_ai_Telltale-web_MCP__get_memo",
+      "mcp__claude_ai_Telltale-web_MCP__save_memo",
+      "mcp__claude_ai_Telltale-web_MCP__save_memo_page",
+      "mcp__claude_ai_Telltale-web_MCP__retry_doc",
+      "mcp__claude_ai_Telltale-web_MCP__request_rewrite",
+      "mcp__claude_ai_Telltale-web_MCP__list_feedback",
+      "mcp__claude_ai_Telltale-web_MCP__resolve_feedback",
+      "mcp__claude_ai_Telltale-web_MCP__list_memos_missing_images",
+      "mcp__claude_ai_Telltale-web_MCP__set_memo_image",
+      "mcp__claude_ai_Telltale-web_MCP__remove_memo_image",
+      "mcp__claude_ai_Telltale-web_MCP__list_campaigns",
+      "mcp__claude_ai_Telltale-web_MCP__preview_push",
+      "mcp__claude_ai_Telltale-web_MCP__list_push_batches",
+      "mcp__claude_ai_Telltale-web_MCP__get_push_batch",
+      "mcp__claude_ai_Telltale-web_MCP__lead_pushes",
+      "mcp__claude_ai_Telltale-web_MCP__push_stats",
+      "mcp__claude_ai_Telltale-web_MCP__connection_status",
+      "mcp__claude-in-chrome__tabs_context_mcp"
+    ],
+    "ask": [
+      "mcp__claude_ai_Telltale-web_MCP__push_leads",
+      "mcp__claude_ai_Telltale-web_MCP__retry_push_batch",
+      "mcp__claude_ai_Telltale-web_MCP__remove_person",
+      "mcp__claude_ai_Telltale-web_MCP__start_sourcing_run",
+      "mcp__claude_ai_Telltale-web_MCP__create_memo_from_template"
+    ],
+    "deny": [
+      "Read(/.env)",
+      "Read(/.env.local)",
+      "Read(/.env.*.local)",
+      "Edit(/.env)",
+      "Edit(/.env.local)",
+      "Write(/.env)",
+      "Write(/.env.local)",
+      "Bash(psql *)",
+      "Bash(*DATABASE_URL*)",
+      "Bash(*--env-file*)",
+      "Bash(*.env.local*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/kb.ts\" hook pre"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/kb.ts\" hook post",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

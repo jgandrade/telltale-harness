@@ -1,0 +1,104 @@
+---
+name: research
+description: Research new Telltale leads, one true sourced detail each, with parallel researcher agents. Use when the user types /research.
+argument-hint: "[how many, default 10, max 25] [folder name] [offer id]"
+disable-model-invocation: true
+---
+
+Arguments: `$ARGUMENTS` (count, default 10, max 25; optional folder name; optional offer id).
+
+Offer: use the offer id from the arguments if one was given. Otherwise call Telltale `list_offers`; if it
+returns one offer, use its id, and if it returns several, show them and ask which one. Reach Telltale's data only
+through the Telltale tools (and `scripts/lead-file.mjs` to read lead files). Never query a database
+or look for ids anywhere else. If a tool is missing or fails, stop and report it.
+
+Folder (optional): if the arguments name a folder, call Telltale `list_folders` with the offer and match it by
+name. Names need not be unique: if several match, show them (kind, filter or file, date made) and ask which one.
+Pass its id as `folder_id` to every tool below that takes one, so only that folder's leads are used.
+
+1. Call Telltale `claim_leads` with `{ "offer_id": <offer>, "limit": <count> }` (and `folder_id`). It returns each `lead_id`
+   with its prospect (name, company, website, attributes such as `linkedIn`, `city`, `icp`) and `known_facts`.
+   If it returns none, say there are no new leads and stop.
+   **Find the missing emails first** (see "Leads with no email" below), then research only the leads still in play.
+   **Lead fields.** Call Telltale `list_fields` once with the offer id. The lead fields to fill are the active fields
+   of kind `lead` other than `linkedIn` (the campaign's own, so a custom field added later is included). For each
+   lead, its `fields_to_fill` are those whose value is empty in the prospect's attributes (by the field's
+   `source_key`), each with `key`, `instruction` and `example`.
+2. Research in waves of at most 5 leads. For each lead in a wave, start one `researcher` agent in the same
+   message (so they run in parallel). Give it: `lead_id`, full name, company, website, city, icp, title, the LinkedIn URL
+   (as a pointer only), the claims in `known_facts` so it does not repeat them, and the "Who reads the memo"
+   paragraph of `offers/<offer id>.md`, and its `fields_to_fill`.
+3. Each researcher returns JSON `{ "lead_id", "facts": [...], "attributes": {...}, "no_detail_reason" }`. For each lead:
+   - If `attributes` is not empty, call Telltale `set_lead_attributes` with `{ "lead_id", "attributes" }` (also for a
+     lead with no detail). It fills only empty fields; a field nobody found stays empty, which is fine.
+   - If `facts` is not empty, call Telltale `save_facts` with `{ "lead_id", "facts" }`. If it answers with
+     an `invalid_input` error such as "fact 2 has no quote", drop the facts it names and save the rest once more.
+     If nothing is left, treat it as no detail.
+   - Otherwise call Telltale `mark_no_detail` with `{ "lead_id", "reason": no_detail_reason }`.
+4. Report one line per lead: the name, then "researched (N facts)" or "no detail: <reason>", and the lead fields it
+   filled ("filled: industry, city").
+
+## Leads with no email
+
+A lead that cannot be pushed is not worth researching, so settle the email before step 2 (and before step (a) of a
+`sends` offer). For every claimed lead whose prospect has no `email` but has a `linkedin_url`:
+
+1. If the GetLeads tools are not connected, skip this section: research the lead as usual (it is pushed only after
+   `set_lead_email`).
+2. Ask once before the first lookup: "GetLeads can look up the email of <n> leads without one: up to <n> credits
+   (one per email found, none when nothing is found). OK?" A no means skip this section. Never ask again in the run.
+3. Call `getleads_get_emails_from_linkedin_batch` with the leads' `linkedin_url`s (at most 50 per call), and
+   `limit_per_item` 3 so a work address is not crowded out by personal ones.
+4. For each lead, take the first **work** email in the result. If there is none, take the first **personal** email
+   (`data.personal_emails`). Call Telltale `set_lead_email` with `{ "lead_id", "email" }`. A `conflict` answer (the
+   email belongs to someone else in Telltale, or was removed on request) counts as no email: try the next address, then
+   give up on the lead.
+5. A lead with no email found: call Telltale `mark_no_detail` with `{ "lead_id", "reason": "no email found" }`. Do
+   not research it.
+6. Report one line per lead: "email found (work)", "email found (personal)" or "no email found: skipped", and the
+   credits used.
+
+A lead that already has an email costs nothing here. Never guess an address from a name and a domain, and never
+save one the lookup did not return.
+
+## Offers whose memo is a proposal (`sends`)
+
+If the offer's `memo_format` (from `list_offers`) is `sends`, each lead needs the lead's own facts and 1 to 30
+targets: the people at their accounts who get a seat on the proposal. Work in waves of at most 5 leads, and claim
+each wave just before researching it (`claim_leads` with `limit` 5, or the wave's `lead_ids`), since a lead takes
+longer.
+
+**GetLeads budget.** `account-picker` may use the user's GetLeads connector, at one credit per record it buys, at most
+`target_credits_per_lead` records per lead: read it from Telltale `list_offers` for the offer (never more
+than 20 records per lead; 0 means web only). When `/source` called this skill, its one question already
+covered these credits: use the budget it agreed. Otherwise, if the budget is above 0 and the GetLeads tools are
+connected, ask once before the first wave: "account-picker may buy up to <budget> GetLeads records per lead to find
+the people at their accounts: up to <budget × leads> credits. OK?" A no means a budget of 0 (web only). Never ask
+again in the run.
+
+For each lead in the wave:
+
+a. `researcher` on the lead, as in step 2 (with its `fields_to_fill`), told to look first for a timing signal (a round,
+   a new role, open sales roles; `/source` names the one its filter used). Keep its facts; do not save them yet. Save
+   its `attributes` now with Telltale `set_lead_attributes`, as in step 3.
+b. `account-picker` with the lead's name, title, company, website, `industry`, `size_tier` and the GetLeads budget
+   for this lead. It returns `sells_to`, 1 to 30 `targets` (each with the page that names them, maybe a
+   `linkedin_url` and a first fact) and `getleads.records_bought`. Add that to the run's credit count.
+c. `researcher` on each target, at most 10 at a time in parallel: name, title, company, the naming page, the
+   `linkedin_url` as a pointer only, and the first fact. A target's facts are the picker's first fact plus the
+   researcher's.
+d. Drop a target left with no fact. If fewer than 3 targets are left and budget or time remains, ask
+   `account-picker` once for more (tell it who is kept and the budget left), then research them.
+e. With at least one target that has a fact: call Telltale `save_targets` with `{ "lead_id", "targets" }`
+   (positions 1 to N in the picker's order, each with `name`, `title`, `company`, `company_domain`, `linkedin_url`,
+   `why`, `source_url` and `facts`), then Telltale `save_facts` with the lead's facts, which marks it
+   researched. If the lead itself has no fact, or no target has one, call Telltale `mark_no_detail` with what
+   is missing ("no target with a true detail: …").
+
+Research agents never fetch linkedin.com; a `linkedin_url` is kept only for `/images`, which captures the profile in
+the operator's own browser.
+
+Report per lead: "researched (N facts, M targets, K GetLeads records)" or "no detail: <reason>".
+
+Never invent, merge or reword a quote; a fact the researcher could not quote is dropped. If you stop part way,
+leads still claimed go back to `new` after 30 minutes on their own.

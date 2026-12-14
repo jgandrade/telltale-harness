@@ -1,0 +1,28 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'type'
+formulas:
+  days_since_update: 'if(updated, (now() - date(updated)).days.round(0), "")'
+views:
+  - type: table
+    name: Rules
+    filters:
+      and:
+        - 'type == "rule"'
+    order: [file.name, status, summary, tags, formula.days_since_update]
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Offers
+    filters:
+      and:
+        - 'type == "offer"'
+    order: [file.name, status, memo_format, summary]
+  - type: table
+    name: Open notes
+    filters:
+      and:
+        - 'status == "open"'
+    order: [file.name, type, summary, formula.days_since_update]

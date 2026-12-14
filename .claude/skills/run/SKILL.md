@@ -1,0 +1,29 @@
+---
+name: run
+description: Run the Telltale pipeline end to end, ingest then research then write then images. Use when the user types /run.
+argument-hint: "[how many leads, default 10, max 25] [folder name] [offer id]"
+disable-model-invocation: true
+---
+
+Arguments: `$ARGUMENTS` (count, default 10, max 25; optional folder name; optional offer id). Pick the
+offer once, as below, and pass it to every step.
+
+Offer: use the offer id from the arguments if one was given. Otherwise call Telltale `list_offers`; if it
+returns one offer, use its id, and if it returns several, show them and ask which one. Reach Telltale's data only
+through the Telltale tools (and `scripts/lead-file.mjs` to read lead files). Never query a database
+or look for ids anywhere else. If a tool is missing or fails, stop and report it.
+
+Folder (optional): if the arguments name a folder, call Telltale `list_folders` with the offer and match it by
+name. Names need not be unique: if several match, show them (kind, filter or file, date made) and ask which one.
+Pass its id as `folder_id` to every tool below that takes one, so only that folder's leads are used.
+
+1. If `inbox/` has lead files, follow `.claude/skills/ingest/SKILL.md` (it asks before importing).
+2. Follow `.claude/skills/research/SKILL.md` with the count (and the folder).
+3. Follow `.claude/skills/write/SKILL.md` with the count (and the folder).
+4. Images: `/write` step 8 already made the pictures of every memo it saved; do not run `/images` again. Carry
+   its images-added count and anything it could not make into the report.
+5. Report the totals: imported, researched, no detail, memos saved, skipped, images added, and the seats' total
+   cost from Telltale `list_seats`. Then say that ready leads can be pushed
+   with `/push` or from a folder's Push button in the web UI.
+
+Stop at the first step that fails and report it. `/run` never pushes; pushing is `/push`, after the user's yes.

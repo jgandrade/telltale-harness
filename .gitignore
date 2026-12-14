@@ -1,0 +1,13 @@
+.env
+.env.*
+inbox/*
+!inbox/.gitkeep
+!inbox/_imported/
+inbox/_imported/*
+!inbox/_imported/.gitkeep
+# The operator's one-time choices (e.g. the image generator); never part of the harness.
+.telltale/
+node_modules/
+# Obsidian per-device state (the vault settings in .obsidian/ are shared)
+.obsidian/workspace*.json
+.obsidian/cache

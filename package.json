@@ -1,0 +1,18 @@
+{
+  "name": "telltale-harness",
+  "private": true,
+  "description": "Claude Code harness for running Telltale's memo pipeline (https://telltale-web.vercel.app).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "kb:check": "node scripts/kb.ts check",
+    "kb:index": "node scripts/kb.ts index",
+    "shot": "node scripts/page-shot.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.0"
+  }
+}

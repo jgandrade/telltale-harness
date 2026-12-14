@@ -1,0 +1,17 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "showFrontmatter": true,
+  "userIgnoreFilters": [
+    "src/",
+    "scripts/",
+    "drizzle/",
+    "node_modules/",
+    ".next/",
+    "inbox/",
+    "docs/plans/",
+    ".design-qa/",
+    ".telltale/"
+  ]
+}

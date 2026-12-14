@@ -1,0 +1,64 @@
+# AGENTS.md: Telltale harness
+
+How to run Telltale's memo pipeline for Danilo's Creative Outbound campaigns: lead files in, one researched and
+fact-checked memo page (or proposal) per person out, ready leads pushed to Instantly (email) or Sendr (LinkedIn). The app lives at
+https://telltale-web.vercel.app; this folder holds only the instructions Claude follows. New machine: [SETUP.md](SETUP.md),
+or type `/setup`.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `node scripts/lead-file.mjs peek inbox/<file>` | columns, row count and 3 sample rows of a CSV or TSV |
+| `node scripts/lead-file.mjs chunk inbox/<file>` | the file's sha256 and its rows in chunks for Telltale `import_leads` |
+| `node scripts/memo-image.mjs --memo <id> --gift <n> --file <path>` | upload an image file on disk (needs `TELLTALE_MCP_TOKEN` in the shell) |
+| `node scripts/kb.ts check` | validate every note and link in the vault |
+| `node scripts/kb.ts index` | regenerate `home.md` |
+| `node scripts/doctor.mjs` | check the machine for everything the harness needs (SETUP.md) |
+| `uv run --with pypdf python scripts/pdf-text.py <file.pdf> [--links]` | a PDF's text and links, page by page |
+| `node scripts/page-shot.mjs <url> [out.png] [--mobile]` | full-page screenshot of a memo page (Playwright) |
+
+## Rules
+
+- Telltale `push_leads`, `retry_push_batch`, `remove_person` and `start_sourcing_run` (it spends GetLeads credits)
+  need `confirm: true` and sit on the ask list: run them only after the user said yes.
+- Every lead is in exactly one folder of its campaign (a GetLeads filter, a lead file, or Hand-picked). Folders
+  are flat. `create_folder`, `start_sourcing_run` and `push_leads` take an `idempotency_key`: make one per action
+  and send the same key on a retry, so nothing is made, spent or pushed twice.
+- Never write secrets into this folder. `TELLTALE_MCP_TOKEN` stays in the shell.
+- Lead files stay in `inbox/` (not shared); fixtures use fictional people only.
+
+## The vault
+
+The folder is an Obsidian vault. Start at [home.md](home.md). What a note may contain: [graph-spec.md](graph-spec.md).
+How a batch moves: [pipeline.md](pipeline.md). What we decided: [MEMORY.md](MEMORY.md). A hook checks each note as it
+is written.
+
+Skills: `setup`, `source`, `ingest`, `research`, `write`, `images`, `revise`, `run`, `push`, `import-template`,
+`proposal-copywriting` (Danilo's v16 craft for every proposal line, learned from
+`reference/danilo-v16-proposal.pdf`); agents
+`researcher`, `account-picker`, `memo-writer`, `seat-writer`, `object-sourcer`, `fact-checker` (all on Claude Sonnet 5.5;
+`memo-writer` at high effort, the rest at medium). Vault skills `obsidian-markdown`, `obsidian-bases`, `json-canvas`, `defuddle`, vendored from
+kepano/obsidian-skills (MIT); graph-spec.md overrides them. Rules for memos and images in `rules/`, one per note; what
+each campaign says about itself and who reads its memos in `offers/<offer id>.md`.
+
+### Route first
+
+Open the row that matches the task, then only the notes it names. If you need more than three, the routing is wrong:
+say so instead of reading around.
+
+| Task | Skill | Read |
+| --- | --- | --- |
+| Set up or check this machine, a missing tool or connector | [/setup](.claude/skills/setup/SKILL.md) | [SETUP.md](SETUP.md) |
+| Pull leads from GetLeads for a campaign | [/source](.claude/skills/source/SKILL.md) | the campaign's brief in `offers/`, Telltale `sourcing_filters` |
+| Import a lead file | [/ingest](.claude/skills/ingest/SKILL.md) | nothing in the vault |
+| Research leads | [/research](.claude/skills/research/SKILL.md) | the campaign's brief ("Who reads the memo") |
+| Write `reader` memos | [/write](.claude/skills/write/SKILL.md) | [memo-voice](rules/memo-voice.md), [reader-memo](rules/reader-memo.md), [seat](rules/seat.md) |
+| Write `sends` proposals | [/write](.claude/skills/write/SKILL.md) | [proposal-voice](rules/proposal-voice.md), [proposal-parts](rules/proposal-parts.md), [proposal-seat](rules/proposal-seat.md); the craft: [proposal-copywriting](.claude/skills/proposal-copywriting/SKILL.md) |
+| Make the pictures | [/images](.claude/skills/images/SKILL.md) | [image-generator](rules/image-generator.md), [gift-images](rules/gift-images.md), then [seat-object-image](rules/seat-object-image.md) or [card-image](rules/card-image.md) |
+| Rewrite memos with a note | [/revise](.claude/skills/revise/SKILL.md) | as for writing |
+| Push ready leads | [/push](.claude/skills/push/SKILL.md) | nothing in the vault |
+| Import an Instantly campaign's copy into a campaign | [/import-template](.claude/skills/import-template/SKILL.md) | nothing in the vault |
+| Change a rule, a brief or the vault (the user asked) | [obsidian-markdown](.claude/skills/obsidian-markdown/SKILL.md) | [graph-spec](graph-spec.md), the note itself |
+| Change `knowledge.base` or draw a canvas | [obsidian-bases](.claude/skills/obsidian-bases/SKILL.md), [json-canvas](.claude/skills/json-canvas/SKILL.md) | [graph-spec](graph-spec.md) |
+| Read a web page's text (research, a missing email or website) | [defuddle](.claude/skills/defuddle/SKILL.md) | nothing in the vault |
