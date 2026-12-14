@@ -132,8 +132,10 @@ better", "You'll know better".
 
 ### The handwritten note (`note`)
 
-Two or three short sentences in the buyer's own voice, as they would write by hand: the true thing, then one small
-ask, or nothing to ask. Never mention the product.
+One or two short sentences in the buyer's own voice, as they would write by hand: the true thing, then one small
+ask, or nothing to ask. Never mention the product. **At most 12 words, no quotation marks, no quoted sentence**: the
+card is a generated photo, and longer notes come out with repeated or garbled lines ("Finance, out of the
+spreadsheet. Thirty minutes on planning?").
 
 ### `all_i_need`
 

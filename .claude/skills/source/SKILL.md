@@ -62,9 +62,8 @@ for) people this one already has.
 3. **Ask once.** Show the filter in plain words, the count, what earlier runs exported, and the filters you could not
    use. Then ask: "Export <rows> leads from GetLeads for up to <rows> credits into <campaign> · folder <folder name>
    (new, or the one that has this filter), then research and write <n> of them?" (`<n>` = the rows, at most 120 in one run; the rest stay new for a later `/run`). For a `sends`
-   offer, add the targets: "…, plus up to <target_credits_per_lead × n> credits for the people at their accounts
-   (account-picker buys at most target_credits_per_lead GetLeads records per lead)", with `target_credits_per_lead`
-   from `list_offers`; skip this when it is 0. Only if `.telltale/image-generator.txt` does not exist yet, ask in
+   offer, add: "…, plus the GetLeads records account-picker needs to find 20 to 30 people per lead (Unlimited plan,
+   no cap)"; skip this when the offer's `target_credits_per_lead` is 0 (web only). Only if `.telltale/image-generator.txt` does not exist yet, ask in
    the same message which image generator to use (the choices are in [rules/image-generator.md](../../../rules/image-generator.md); BytePlus Seedream
    5.0 flash is the suggestion) and create that file with the answer. This is the only question
    in the run. A yes covers every step below; an answer with another filter or number replaces it.

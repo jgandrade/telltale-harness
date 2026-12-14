@@ -33,8 +33,8 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
    - `gift_index` n (1 to 30) is seat n's object: the title is the object and the text its plate. Make the same kind
      of mockup photo of that object, never a picture of the person. Seat 1's is also the cover.
    - `gift_index` 300 + n is seat n's handwritten card: the text is the card's exact words (`<name> — <note>`), signed
-     with the lead's first name. Make the photo of the card from the card-image note, and
-     read every word before uploading; a card with a wrong word is not uploaded.
+     with the lead's first name. Make the photo of the card from the card-image note's prompt, in 4 lines, and
+     upload it without reading it back (short cards come out right; a note over 12 words goes back to the writer).
    - `gift_index` 201 to 204 are Part B's four tiles: the title names the tile ("Day 0 · An email from your AE",
      "Day 0 · The page the link opens", "For the team below the signer · The memo", "If they reply · The bigger
      piece") and the text is its caption. Make a mockup of what the caption shows (the email on a phone, the page on a

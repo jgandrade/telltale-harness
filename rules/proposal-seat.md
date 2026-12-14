@@ -4,7 +4,7 @@ type: rule
 status: settled
 summary: "One seat of a v16 proposal: why I picked them, the object, week by week, the note, the emails, the ask."
 tags: [memo, sends, seat]
-updated: 2026-12-11
+updated: 2026-12-15
 ---
 
 # Proposal seat
@@ -28,7 +28,7 @@ labels ("Week 1", "📨 Your AE emails", "What lands on their desk (mockup photo
 | `when`, `true_thing`, `one_ask`, `talk_about`, `dont`, `how_sure` | Not written. Internal notes nothing on the page or in the Doc shows; a seat leaves them out (the app stores them empty). The plan's one-line `hook` and `one_ask` carry what they used to; an admin may still type them in Telltale. |
 | `play` | Week 1, from the brief's play list, with its cost; "Nothing: <name>'s meeting comes first", cost 0, when the seat waits. |
 | `object` | Name, plate (or null), availability tag (`available_now`, `made_to_order`, `hunt` with a backup, `in_their_name`) and its note, where, where_url, fallback and costs. The object-sourcer fills where, availability and costs; until then give your best estimate within the brief's budget and `where_url` null. |
-| `note`, `card_to`, `note_cost` | See the voice. The note holds one ask: a number of minutes, with whom, on what ("45 minutes with you and your architecture lead"). `note_cost` from the brief ($10). |
+| `note`, `card_to`, `note_cost` | See the voice. The note holds one ask: a number of minutes, with whom, on what ("45 minutes with you and your architecture lead"). At most 12 words and no quotation marks, so the card photo comes out right ([Card image](card-image.md)). `note_cost` from the brief ($10). |
 | `emails` | Three, in the order play, object, note; subject and body both null for "📭 No email, on purpose". Any week can be one. Each body one or two short sentences (200 characters at most), as v16's: "Rob would like 45 minutes. Any week before January 15 works." |
 | `cited_fact_ids` | This target's facts only. If no personal fact is sourced, the seat is built on a company milestone instead (the researcher marks it `company`); say so in `comment_why`. |
 | `comment_name` | The Doc comment on the seat's name, in plain sentences: when it ships and why then, the order rule, what to verify before it ships. "Wave 1, week of Dec 14. Same week as Jeff, so they get the ask together." / "Wave 1, with Andrew. We never go around Andrew; Colton's ask is about running the stores, not buying." |

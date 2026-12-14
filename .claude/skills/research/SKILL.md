@@ -78,13 +78,12 @@ targets: the people at their accounts who get a seat on the proposal. Work in wa
 each wave just before researching it (`claim_leads` with `limit` 5, or the wave's `lead_ids`), since a lead takes
 longer.
 
-**GetLeads budget.** `account-picker` may use the user's GetLeads connector, at one credit per record it buys, at most
-`target_credits_per_lead` records per lead: read it from Telltale `list_offers` for the offer (never more
-than 20 records per lead; 0 means web only). When `/source` called this skill, its one question already
-covered these credits: use the budget it agreed. Otherwise, if the budget is above 0 and the GetLeads tools are
-connected, ask once before the first wave: "account-picker may buy up to <budget> GetLeads records per lead to find
-the people at their accounts: up to <budget × leads> credits. OK?" A no means a budget of 0 (web only). Never ask
-again in the run.
+**GetLeads budget.** GetLeads plan credits are not a constraint (Unlimited plan, see MEMORY.md): give
+`account-picker` a budget of 100 records per lead, whatever the offer's `target_credits_per_lead` says (0 there
+still means web only), and do not ask. Wallet cash (`verify_emails`) is separate and still gets a quote and a yes.
+
+**Seats.** A proposal aims for **20 to 30 seats**. Seats are lost when a target has no fact beyond their title, so
+the picker returns people who come with a quotable fact.
 
 For each lead in the wave:
 
@@ -97,8 +96,9 @@ b. `account-picker` with the lead's name, title, company, website, `industry`, `
 c. `researcher` on each target, at most 10 at a time in parallel: name, title, company, the naming page, the
    `linkedin_url` as a pointer only, and the first fact. A target's facts are the picker's first fact plus the
    researcher's.
-d. Drop a target left with no fact. If fewer than 3 targets are left and budget or time remains, ask
-   `account-picker` once for more (tell it who is kept and the budget left), then research them.
+d. Drop a target left with no fact, or whose only fact is their title. If fewer than 20 targets are left, ask
+   `account-picker` once for more at new accounts (tell it who is kept and how many more are needed), then research
+   them.
 e. With at least one target that has a fact: call Telltale `save_targets` with `{ "lead_id", "targets" }`
    (positions 1 to N in the picker's order, each with `name`, `title`, `company`, `company_domain`, `linkedin_url`,
    `why`, `source_url` and `facts`), then Telltale `save_facts` with the lead's facts, which marks it
