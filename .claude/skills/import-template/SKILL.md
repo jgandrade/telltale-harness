@@ -21,7 +21,7 @@ Reach Telltale's data only through the Telltale tools, and Instantly's only thro
    campaign named <the Instantly campaign's name>". For a new one, ask the memo format (`reader`: a memo about the
    person; `sends`: a proposal of seats at accounts their team wants), then call Telltale `create_offer` with
    `name` (the Instantly campaign's name unless the user gave another) and `memo_format`. It starts with the
-   locked fields only (email, first_name, last_name, company_name, website, linkedIn, job_title, city, memo_url); this import adds
+   locked fields only (email, first_name, last_name, company_name, website, linkedIn, job_title, city, company_size, memo_url); this import adds
    the custom ones. If `create_offer` says the id exists, show that
    campaign and ask whether to use it.
    **Folder.** Call Telltale `list_folders` with the offer. Match the folder from the arguments by name (if several
