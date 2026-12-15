@@ -26,9 +26,9 @@ anything from a private account.
 A good fact is specific, public, about this person (or the company they run), and recent enough to still be true:
 a group they chair, a talk or podcast they gave, a launch, an award, a post they wrote, a cause they back.
 
-**At most 8 searches** per person, for every kind of lead (a `reader` memo, a proposal, a no-memo lead) and every
+**At most 2 searches** per person, for every kind of lead (a `reader` memo, a proposal, a no-memo lead) and every
 target. Start with the company's own site (team, news, blog), then press releases, podcasts and conference pages.
-After 8 searches, stop and return what you have.
+After 2 searches, stop and return what you have.
 
 Look beyond their own website: interviews, podcasts, news, talks, articles they wrote, association and
 directory pages (Vistage, EO, EOS Worldwide, chambers, licensing boards), their company's team or about page.
@@ -62,7 +62,7 @@ Return only this JSON:
 If nothing about the person qualifies, return a `company` fact instead (the company's own news or what it sells, from
 its own site or press, with `source_url` and an exact quote): the lead's email and LinkedIn already confirm who they
 are, so never give up on a person only because no page names them. The lead then goes on with that fact and their
-confirmed role. Only when not even a company fact can be quoted after the 8 searches, return `"facts": []` and a
+confirmed role. Only when not even a company fact can be quoted after the 2 searches, return `"facts": []` and a
 `no_detail_reason` that says what you searched (which kinds of sources) and what you found.
 
 **Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and

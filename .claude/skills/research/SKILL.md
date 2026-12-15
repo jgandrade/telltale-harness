@@ -52,7 +52,7 @@ each lead says its own mode.
 ## No-memo leads (`mode` `no_memo`)
 
 A no-memo lead gets only its email lines, never a proposal, so it needs only its own facts: one true, sourced detail
-the lines can rest on. Research it as steps 2 and 3 say (the same email check and 8-search limit as the proposal
+the lines can rest on. Research it as steps 2 and 3 say (the same email check and 2-search limit as the proposal
 section below; a lead with only a `company` fact goes on with it), with no `account-picker` and no targets.
 
 Only when its `needs_targets` is true (its group has a line that names one person, like a seat teaser):
@@ -101,7 +101,7 @@ save one the lookup did not return.
 
 If the offer's `memo_format` (from `list_offers`) is `sends`, each `memo` lead (its `needs_targets` true) needs the
 lead's own facts and 1 to 30 targets: the people at their accounts who get a seat on the proposal. A `no_memo` lead
-follows "No-memo leads" above instead (the 8-search limit below still applies). Work in waves of at most 5 leads, and claim
+follows "No-memo leads" above instead (the 2-search limit below still applies). Work in waves of at most 5 leads, and claim
 each wave just before researching it (`claim_leads` with `limit` 5, or the wave's `lead_ids`), since a lead takes
 longer.
 
@@ -120,10 +120,10 @@ personal online keeps their seat on their account's news plus their confirmed ro
 fact: keep claiming waves until N are researched or the folder runs out (say so). Never skip a lead for its title, company size or industry: the folder is what the operator chose, and every lead in
 it gets a memo. Every lead here already has a company email and a LinkedIn URL, and that is enough to know who they are and where they work:
 no public page naming the person is **never** a reason to skip them. Tell the researcher (a) to look at the company's own
-site (team, news, blog), press releases, podcasts and conference pages first, and to stop after 8 searches. If it finds
+site (team, news, blog), press releases, podcasts and conference pages first, and to stop after 2 searches. If it finds
 nothing personal, it returns a `company` fact (the company's own news or what it sells, with its page and quote) and
 the lead goes on with that and their confirmed role, exactly like a seat with nothing personal. Only a lead with not
-even a company-level fact is `mark_no_detail`, and then only after the 8 searches. Company size, title and industry are
+even a company-level fact is `mark_no_detail`, and then only after the 2 searches. Company size, title and industry are
 never a reason to skip a lead. Run (b) for every lead that has at least a company fact.
 
 For each lead in the wave:
