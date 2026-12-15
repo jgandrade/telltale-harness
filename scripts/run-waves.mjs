@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runs research, writing and pictures for many leads as a series of small, fresh Claude Code sessions ("waves"), so no
+ * Runs research and writing (and, as its own later run with --pictures, the pictures) for many leads as a series of small, fresh Claude Code sessions ("waves"), so no
  * conversation grows big (a step re-reads the whole conversation, so one long session costs far more than several
  * short ones). Each wave is a headless Sonnet session that does up to --wave leads (default 1: on 2026-12-15 a 3-lead
  * wave of 20-to-30-seat proposals grew to 357K tokens of context and re-read it 173 times) and ends with one RESULT
@@ -8,12 +8,14 @@
  *
  *   node scripts/run-waves.mjs --offer <offer id> (--folder "<folder name or id>" | --group <group id>)
  *        [--fill <field key,field key>] [--leads 10] [--wave 1] [--parallel 3] [--model sonnet] [--effort medium]
- *        [--retry] [--dry-run]
+ *        [--retry] [--pictures] [--dry-run]
  *
  * --group claims only that lead group's leads (list_groups). A claimed lead carries its group's mode:
- *   memo     research, the full memo (proposal) and its pictures, as before;
+ *   memo     research and the full memo (proposal). No pictures: they are a separate run the operator starts later;
  *   no_memo  research of the lead's own facts (one target only when the claim says it needs one), then only the
  *            written lines (save_lines): no proposal, no Doc, no pictures.
+ * --pictures makes and uploads only the pictures of memos that already exist and lack them (--leads = how many memos),
+ *   one memo per wave: no research, no writing. Not with --fill or --retry.
  * --retry claims leads marked "No detail" instead of new ones (claim_leads retry: true), to research them again after
  *   a research rule changed. Not with --fill.
  * --fill (needs --group) writes only the given written fields for the group's leads that lack them (a field added
@@ -25,7 +27,7 @@
  * one line per wave.
  */
 import { spawn, execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -41,6 +43,7 @@ const { values: v } = parseArgs({
     model: { type: "string", default: "sonnet" },
     effort: { type: "string", default: "medium" },
     retry: { type: "boolean" },
+    pictures: { type: "boolean" },
     "dry-run": { type: "boolean" },
   },
 });
@@ -51,6 +54,11 @@ if (!v.offer || (!v.folder && !v.group) || (v.fill !== undefined && (!v.group ||
   process.exit(1);
 }
 const filling = fillKeys.length > 0;
+const picturing = !!v.pictures;
+if (picturing && (filling || v.retry)) {
+  console.error("--pictures cannot be combined with --fill or --retry.");
+  process.exit(1);
+}
 
 function userEnv(name) {
   if (process.env[name]) return process.env[name];
@@ -72,7 +80,7 @@ for (const k of ["TELLTALE_MCP_TOKEN", "ARK_API_KEY"]) {
 
 const T = "mcp__claude_ai_Telltale-web_MCP__";
 const G = "mcp__claude_ai_Getleads_MCP__";
-// Research and pictures: memo and no-memo waves only. A fill wave writes from saved facts, so it gets neither.
+// Research: memo and no-memo waves only. Pictures: only a --pictures run. A fill wave writes from saved facts.
 const researchTools = [
   "WebSearch",
   ...["claim_leads", "set_lead_email", "set_lead_attributes", "save_facts", "save_targets", "save_research",
@@ -82,7 +90,7 @@ const researchTools = [
 ];
 const pictureTools = [
   ...["image-batch", "image-generate", "memo-image"].map((s) => `Bash(node scripts/${s}.mjs *)`),
-  ...["list_memos_missing_images", "set_memo_image", "retry_doc"].map((t) => T + t),
+  ...["list_memos_missing_images", "set_memo_image"].map((t) => T + t),
 ];
 // A fill wave adds lines to memos already saved (save_variables); it never saves a new memo or lines memo.
 const newMemoTools = ["save_memo", "save_lines"].map((t) => T + t);
@@ -93,8 +101,8 @@ const allowed = [
   "Bash(node -e *)", "Bash(mkdir *)", "Bash(date *)", "Bash(ls *)",
   ...["list_offers", "list_folders", "list_groups", "list_fields", "get_lead", "list_leads", "list_unwritten",
     "get_email_template", "list_missing_fields", "save_variables", "get_memo", "list_memos", "connection_status",
-    "pipeline_stats", "list_facts", "list_seats"].map((t) => T + t),
-  ...(filling ? [] : [...researchTools, ...pictureTools, ...newMemoTools]),
+    "pipeline_stats", "list_facts", "list_seats", "retry_doc"].map((t) => T + t),
+  ...(picturing ? pictureTools : filling ? [] : [...researchTools, ...newMemoTools]),
 ];
 const blocked = [
   ...["push_leads", "retry_push_batch", "remove_person", "start_sourcing_run", "resume_sourcing_run", "update_offer",
@@ -103,7 +111,7 @@ const blocked = [
     "create_memo_from_template"].map((t) => T + t),
   ...["verify_emails", "verify_emails_from_csv", "start_email_validation", "export_contacts", "export_companies",
     "create_topup_link", "configure_auto_topup"].map((t) => G + t),
-  ...(filling ? [...researchTools, ...pictureTools, ...newMemoTools] : []),
+  ...(picturing ? [...researchTools, ...newMemoTools] : filling ? [...researchTools, ...pictureTools, ...newMemoTools] : pictureTools),
 ];
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
@@ -124,10 +132,20 @@ const common = [
   `helper's finish notice on its own; wait for the batch. On a timeout, run it again with the missing files.`,
 ];
 
-function wavePrompt(n, count, skip) {
+function wavePrompt(n, count, skip, memo) {
   const head = `You are wave ${n} of an automatic run started by the operator, with no person watching: never ask a question.` +
     `\nRead AGENTS.md and MEMORY.md in full first (CLAUDE.md says why).`;
   const tail = (result) => [...common.map((l) => l.replace("<n>", String(n))), `End your final message with exactly one line:`, result];
+  if (picturing) {
+    return [
+      head,
+      `Task: make and upload the pictures of one memo that already exists and lacks them: memo ${memo.memo_id}`,
+      `(${memo.name}${memo.company ? `, ${memo.company}` : ""}) of the campaign ${v.offer}${folderId ? `, folder_id ${folderId}` : ""}, following CLAUDE.md and the`,
+      `/images skill (with its "keep it cheap" rules). Take its work list from list_memos_missing_images and use only this`,
+      `memo's entry. No research, no writing, no new memo, no other memo. The operator already said yes to pictures for this run.`,
+      ...tail(`RESULT {"done":[{"memo_id":"","name":"","pictures":0}],"skipped":[{"memo_id":"","name":"","reason":""}],"held":[{"memo_id":"","name":"","reason":""}],"no_more_leads":false}`),
+    ].join("\n");
+  }
   if (filling) {
     return [
       head,
@@ -145,12 +163,13 @@ function wavePrompt(n, count, skip) {
   }
   return [
     head,
-    `Task: research ${count} leads (each with an email, a LinkedIn URL and at least one fact) from ${where}, then write them and make the pictures of the memo`,
-    `leads, following CLAUDE.md and the /research, /write and /images skills (with their "keep it cheap" rules). Each`,
-    `claimed lead carries its group's mode. memo: the full memo and its pictures, as the skills say. no_memo: research`,
+    `Task: research ${count} leads (each with an email, a LinkedIn URL and at least one fact) from ${where}, then write them,`,
+    `following CLAUDE.md and the /research and /write skills (with their "keep it cheap" rules). Make no picture and take no`,
+    `LinkedIn capture: pictures are a separate run the operator starts later (skip /write step 8, never follow /images). Each`,
+    `claimed lead carries its group's mode. memo: the full memo, as the skills say. no_memo: research`,
     `the lead's own facts (and one target only when claim_leads says needs_targets), then write only its lines and save`,
     `them with save_lines: no proposal, no Doc, no pictures. The operator already said yes to research, GetLeads lookups,`,
-    `writing and pictures for this run.`,
+    `writing for this run.`,
     ...(v.retry ? [`This is a retry run: call claim_leads with retry: true (and no lead_ids), so it claims leads marked no detail and`,
       `researches them again under the current rules, exactly like new leads. Never claim new leads in this run.`] : []),
     `A lead with no email found is marked no detail ("no email found") and listed in the result; do not remove it.`,
@@ -161,9 +180,9 @@ function wavePrompt(n, count, skip) {
   ].join("\n");
 }
 
-function runWave(n, count, skip) {
+function runWave(n, count, skip, memo) {
   return new Promise((resolve) => {
-    const args = ["-p", wavePrompt(n, count, skip), "--model", v.model, "--effort", v.effort, "--output-format", "json",
+    const args = ["-p", wavePrompt(n, count, skip, memo), "--model", v.model, "--effort", v.effort, "--output-format", "json",
       "--allowedTools", ...allowed, "--disallowedTools", ...blocked];
     if (v["dry-run"]) {
       writeFileSync(join(runDir, `wave-${n}.json`), JSON.stringify({ n, dry: true, args }, null, 2));
@@ -194,6 +213,37 @@ function runWave(n, count, skip) {
   });
 }
 
+// --pictures: the runner hands each wave one memo, so parallel waves never take the same one.
+function tt(tool, args) {
+  const out = join(runDir, `${tool}-${Date.now()}.json`);
+  execFileSync("node", ["scripts/telltale.mjs", tool, "--json", JSON.stringify(args), "--out", out], { env, stdio: ["ignore", "pipe", "inherit"] });
+  return JSON.parse(readFileSync(out, "utf8"));
+}
+let folderId;
+if (picturing && v.folder && !v["dry-run"]) {
+  if (/^[0-9a-f-]{36}$/i.test(v.folder)) folderId = v.folder;
+  else {
+    const hits = tt("list_folders", { offer_id: v.offer }).filter((f) => f.name === v.folder);
+    if (hits.length !== 1) {
+      console.error(`${hits.length} folders are named "${v.folder}": pass the folder id.`);
+      process.exit(1);
+    }
+    folderId = hits[0].id;
+  }
+}
+let queue = [];
+const handed = new Set();
+function nextMemo() {
+  if (v["dry-run"]) return { memo_id: "<memo id>", name: "<name>", company: null };
+  if (!queue.length) {
+    const rows = tt("list_memos_missing_images", { offer_id: v.offer, limit: 50, ...(folderId ? { folder_id: folderId } : {}) });
+    queue = rows.filter((r) => !handed.has(r.memo_id)).map(({ memo_id, name, company }) => ({ memo_id, name, company }));
+  }
+  const m = queue.shift();
+  if (m) handed.add(m.memo_id);
+  return m;
+}
+
 const target = Number(v.leads);
 const size = Number(v.wave);
 const width = Math.max(1, Number(v.parallel));
@@ -204,6 +254,7 @@ const all = [];
 // Fill waves list the same unfilled leads again, so leads a wave could not fill are left out of the next ones.
 const skip = new Set();
 const what = (x) => {
+  if (picturing) return `${x.name} (${x.pictures ?? 0} pictures)`;
   if (filling) return `${x.name} (filled ${(x.filled ?? []).join(", ") || "nothing"})`;
   if (x.mode === "no_memo") return `${x.name} (lines: ${Object.keys(x.lines ?? {}).join(", ") || "none"})`;
   return `${x.name} (${x.seats} seats)`;
@@ -217,9 +268,14 @@ async function worker() {
   while (!stop && done + inFlight < target) {
     const count = Math.min(size, target - done - inFlight);
     if (count <= 0) break;
+    const memo = picturing ? nextMemo() : undefined;
+    if (picturing && !memo) {
+      if (!inFlight) console.log("no more memos lacking pictures");
+      break;
+    }
     const k = ++n;
     inFlight += count;
-    const r = await runWave(k, count, [...skip]);
+    const r = await runWave(k, count, [...skip], memo);
     inFlight -= count;
     all.push(r);
     if (r.dry) {
@@ -244,4 +300,4 @@ async function worker() {
 await Promise.all(Array.from({ length: width }, worker));
 writeFileSync(join(runDir, "summary.json"),
   JSON.stringify({ target, done, waves: all.length, group: v.group ?? null, fill: filling ? fillKeys : null }, null, 2));
-console.log(`${done} of ${target} leads ${filling ? "filled" : "done"} in ${all.length} wave(s). Details: ${runDir}`);
+console.log(`${done} of ${target} ${picturing ? "memos pictured" : `leads ${filling ? "filled" : "done"}`} in ${all.length} wave(s). Details: ${runDir}`);

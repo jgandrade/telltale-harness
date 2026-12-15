@@ -64,12 +64,10 @@ the folder and pass the group's id as `group_id` to `list_unwritten`.
 7. Call Telltale `save_memo` with `lead_id`, the draft fields with the full `seat` and
    `"checker_report": { "verdicts": <the verdicts> }`. If it answers with `invalid_input` (for example a written
    field over max_length or missing, or a seat problem), fix only what it names and save once more.
-8. **Images, always, without asking.** Follow `.claude/skills/images/SKILL.md` for the memos saved in this run (never
-   for no-memo leads: they have no pictures),
-   so every memo page and Doc gets its pictures in the same run. If it cannot make images (no storage, no image
-   credits), say so in the report and go on; the memos are saved. LinkedIn captures need the operator's Chrome: do
-   them when Claude in Chrome is connected, otherwise list them in the report for `/images`.
-9. Report one line per memo: the name, `page_url`, `doc_url`, images added, the seat's object and total cost. A null `doc_url` means Google failed; the memo
+8. **No pictures here.** Pictures are a separate step the operator starts when they decide to (`/images`, or a
+   `run-waves.mjs --pictures` run): writing never makes a picture or takes a LinkedIn capture, so many memos can be
+   researched and written first. Say in the report that the memos have no pictures yet.
+9. Report one line per memo: the name, `page_url`, `doc_url`, the seat's object and total cost. A null `doc_url` means Google failed; the memo
    is still saved and the Memos page has "Retry Google Doc".
 
 ## Offers whose memo is a proposal (`sends`)
@@ -128,9 +126,9 @@ is a whole proposal, laid out and written like Danilo's v16 proposal ([rules/pro
 - Step 7: save with `gift_ideas: []`, `sends` (without `dropped`), no `seat`, and verdicts for the buyer's
   and the seats' facts. If `save_memo` answers `invalid_input` (a wave without a seat, a calendar week not in
   `weeks`, a fact that is not that target's), fix only what it names and save once more.
-- Step 8: images as for any memo (seat objects, handwritten cards, Part B's four tiles, seat 1's box opened,
-  LinkedIn captures).
-- Step 9: report the name, images added, `page_url`, `doc_url`, the number of seats and waves, the total cost, and any `dropped`
+- Step 8: no pictures, as for any memo (`/images` later makes the seat objects, handwritten cards, Part B's four
+  tiles, seat 1's box opened and the LinkedIn captures).
+- Step 9: report the name, `page_url`, `doc_url`, the number of seats and waves, the total cost, and any `dropped`
   targets.
 
 ## No-memo leads: only the lines

@@ -69,8 +69,13 @@ background (`run_in_background`); add `--group <group id>` for one group of the 
 already found. It runs a fresh Sonnet session per lead, 3 at a time (`--parallel`), with no push,
 no removal, no GetLeads pull and no wallet spend; each wave ends with one RESULT line. Relay each wave's line as it
 finishes, and at the end report one line per memo (name, seats, page; or the lines saved for a no-memo person) and
-the skipped and held leads. Then run the usage report for the run's time window. Each wave session takes its memo's LinkedIn captures in the
-operator's Chrome during its pictures step, without asking.
+the skipped and held leads. Then run the usage report for the run's time window.
+
+**Pictures are a separate step, only when the operator asks** ("add the pictures", "make the pictures now"): a wave
+writes the memo and stops, so many people can be researched and written first. For the pictures run
+`node scripts/run-waves.mjs --offer <offer id> --folder "<folder name>" --leads <n memos> --pictures` in the
+background: one memo per session, 3 at a time, no research and no writing. Until then say that the memos have no
+pictures yet.
 
 **Running the pipeline (research, write, images, run): keep it cheap.** Never wrap a lead or a stage in a
 general-purpose helper; start the harness's named helpers directly, each with an output file in the run folder

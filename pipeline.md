@@ -28,7 +28,7 @@ campaign a group pushes to keeps its own copy). Then:
              sends offers: memo-writer plans the hooks → object-sourcer → seat-writers expand the seats
              no-memo groups: memo-writer (lines) → fact-checker → save_lines (ready; no page, Doc or pictures)
              a line added later: list_missing_fields → memo-writer (lines) → fact-checker → save_variables
-4. IMAGES    /images   gift ideas, seat objects, handwritten cards → set_memo_image (memo groups only)
+4. IMAGES    /images   only when the operator asks, after the memos are written: gift ideas, seat objects, handwritten cards → set_memo_image (memo groups only)
 5. REVISE    /revise   memos the operator asked to rewrite, with their note; a no-memo lead's full proposal
 6. PUSH      /push     the group → the campaign → how many → preview_push → Instantly: hold personal
                        addresses, bounce-check the work ones (GetLeads) → the operator says yes → push_leads
