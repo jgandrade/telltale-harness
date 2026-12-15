@@ -8,12 +8,14 @@
  *
  *   node scripts/run-waves.mjs --offer <offer id> (--folder "<folder name or id>" | --group <group id>)
  *        [--fill <field key,field key>] [--leads 10] [--wave 1] [--parallel 3] [--model sonnet] [--effort medium]
- *        [--dry-run]
+ *        [--retry] [--dry-run]
  *
  * --group claims only that lead group's leads (list_groups). A claimed lead carries its group's mode:
  *   memo     research, the full memo (proposal) and its pictures, as before;
  *   no_memo  research of the lead's own facts (one target only when the claim says it needs one), then only the
  *            written lines (save_lines): no proposal, no Doc, no pictures.
+ * --retry claims leads marked "No detail" instead of new ones (claim_leads retry: true), to research them again after
+ *   a research rule changed. Not with --fill.
  * --fill (needs --group) writes only the given written fields for the group's leads that lack them (a field added
  *   later), from their saved facts: list_missing_fields, then save_variables. No research, no claims, no pictures.
  *
@@ -38,6 +40,7 @@ const { values: v } = parseArgs({
     parallel: { type: "string", default: "3" },
     model: { type: "string", default: "sonnet" },
     effort: { type: "string", default: "medium" },
+    retry: { type: "boolean" },
     "dry-run": { type: "boolean" },
   },
 });
@@ -148,6 +151,8 @@ function wavePrompt(n, count, skip) {
     `the lead's own facts (and one target only when claim_leads says needs_targets), then write only its lines and save`,
     `them with save_lines: no proposal, no Doc, no pictures. The operator already said yes to research, GetLeads lookups,`,
     `writing and pictures for this run.`,
+    ...(v.retry ? [`This is a retry run: call claim_leads with retry: true (and no lead_ids), so it claims leads marked no detail and`,
+      `researches them again under the current rules, exactly like new leads. Never claim new leads in this run.`] : []),
     `A lead with no email found is marked no detail ("no email found") and listed in the result; do not remove it.`,
     ...tail(
       `RESULT {"done":[{"name":"","company":"","mode":"memo","seats":0,"page_url":"","doc_url":"","lines":{}}],"skipped":[{"name":"","reason":""}],"held":[{"name":"","reason":""}],"no_more_leads":false}` +
