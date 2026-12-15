@@ -18,7 +18,8 @@ or type `/setup`.
 | `node scripts/doctor.mjs` | check the machine for everything the harness needs (SETUP.md) |
 | `uv run --with pypdf python scripts/pdf-text.py <file.pdf> [--links]` | a PDF's text and links, page by page |
 | `node scripts/page-shot.mjs <url> [out.png] [--mobile]` | full-page screenshot of a memo page (Playwright) |
-| `node scripts/run-waves.mjs --offer <id> --folder "<name>" --leads <n>` | research, write and pictures for many leads in fresh Sonnet sessions of 3 (no push, no removal) |
+| `node scripts/run-waves.mjs --offer <id> --folder "<name>" --leads <n>` | research, write and pictures for many leads in fresh Sonnet sessions of 3 (no push, no removal); `--group <id>` for one lead group (a no-memo group gets research and `save_lines` only, no proposal or pictures) |
+| `node scripts/run-waves.mjs --offer <id> --group <id> --fill <keys> --leads <n>` | write a line added later for the group's leads that lack it, from saved facts (`list_missing_fields`, `save_variables`; no research) |
 | `node scripts/telltale.mjs <tool> --args <file> --out <file>` | call a Telltale tool from files, one-line summary (needs `TELLTALE_MCP_TOKEN`) |
 | `node scripts/image-batch.mjs --jobs <file>` | generate and upload a memo's pictures from a jobs file, no AI in the loop |
 | `node scripts/usage-audit.mjs --window "name=<from>,<to>"` | token use of the sessions and helpers in a time window |
@@ -32,11 +33,31 @@ or type `/setup`.
   `remove_person`, after the user's yes to the named list).
 - Before an Instantly push, `/push` holds personal addresses and bounce-checks the rest with GetLeads
   `verify_emails` (wallet cash: quote it and get a yes first).
-- Every lead is in exactly one folder of its campaign (a GetLeads filter, a lead file, or Hand-picked). Folders
-  are flat. `create_folder`, `start_sourcing_run` and `push_leads` take an `idempotency_key`: make one per action
-  and send the same key on a retry, so nothing is made, spent or pushed twice.
+- Every lead is in exactly one folder of its campaign (a GetLeads filter, a lead file, or Hand-picked), and in one
+  group of that folder: `memo` (a full memo and its link) or `no_memo` (only the written lines: a lines memo, no
+  proposal, Doc or pictures). Folders are flat. `create_folder`, `save_groups`, `start_sourcing_run` and
+  `push_leads` take an `idempotency_key`: make one per action and send the same key on a retry, so nothing is made,
+  spent or pushed twice.
+- `save_groups` (the split: Memo only, No memo only, 50/50 or custom percents) is set only after the user chose it.
+  Each push names its group, campaign and number (`group_id`, `campaign_id`, `limit`) and attaches the campaign, with
+  its copy, to the group.
 - Never write secrets into this folder. `TELLTALE_MCP_TOKEN` stays in the shell.
 - Lead files stay in `inbox/` (not shared); fixtures use fictional people only.
+
+### Telltale tools for lead groups
+
+| Tool | What it does |
+| --- | --- |
+| `list_groups`, `save_groups` | a folder's groups (mode, percent, funnel, own fields, attached campaigns); set the split |
+| `attach_campaign` | tie a campaign to a group ahead of a push (Instantly: imports its copy) |
+| `get_email_template`, `save_email_template`, `import_email_template` | a group's copy of one campaign (`group_id`, `campaign_id`) |
+| `list_fields`, `save_field` | fields shared by every group or one group's (`group_id`), `needs_target` for a line that names one person |
+| `claim_leads`, `list_unwritten` | take `group_id`; each lead carries its `mode` (and `needs_targets`, `max_targets` in a claim) |
+| `save_lines` | a no-memo lead's lines, `true_detail` and fact-checked citations; ready to push at once |
+| `list_missing_fields`, `save_variables` | a line added later: the leads that lack it, then only that line saved |
+| `preview_push`, `push_leads` | one group to one campaign, with `limit`; `fill` counts leads held for a missing line |
+| `save_memo`, `request_rewrite` | on a lines memo, the full proposal (the upgrade) |
+| `claim_leads` `upgrade: true` | reopens the research of a lines memo asking for the full proposal (up to 30 seats); `save_targets` then only adds people |
 
 ## The vault
 
@@ -63,13 +84,15 @@ say so instead of reading around.
 | Set up or check this machine, a missing tool or connector | [/setup](.claude/skills/setup/SKILL.md) | [SETUP.md](SETUP.md) |
 | Pull leads from GetLeads for a campaign | [/source](.claude/skills/source/SKILL.md) | the campaign's brief in `offers/`, Telltale `sourcing_filters` |
 | Import a lead file | [/ingest](.claude/skills/ingest/SKILL.md) | nothing in the vault |
+| Split a folder: memo vs no memo, 50/50, custom | [/source](.claude/skills/source/SKILL.md) or [/ingest](.claude/skills/ingest/SKILL.md) (new folder) | nothing in the vault |
 | Research leads | [/research](.claude/skills/research/SKILL.md) | the campaign's brief ("Who reads the memo") |
+| Write no-memo leads' lines, or a line added later | [/write](.claude/skills/write/SKILL.md) | [memo-voice](rules/memo-voice.md), [email-lines](rules/email-lines.md) |
 | Write `reader` memos | [/write](.claude/skills/write/SKILL.md) | [memo-voice](rules/memo-voice.md), [reader-memo](rules/reader-memo.md), [seat](rules/seat.md) |
 | Write `sends` proposals | [/write](.claude/skills/write/SKILL.md) | [proposal-voice](rules/proposal-voice.md), [proposal-parts](rules/proposal-parts.md), [proposal-seat](rules/proposal-seat.md); the craft: [proposal-copywriting](.claude/skills/proposal-copywriting/SKILL.md) |
 | Make the pictures | [/images](.claude/skills/images/SKILL.md) | [image-generator](rules/image-generator.md), [gift-images](rules/gift-images.md), then [seat-object-image](rules/seat-object-image.md) or [card-image](rules/card-image.md) |
 | Rewrite memos with a note | [/revise](.claude/skills/revise/SKILL.md) | as for writing |
-| Push ready leads | [/push](.claude/skills/push/SKILL.md) | nothing in the vault |
-| Import an Instantly campaign's copy into a campaign | [/import-template](.claude/skills/import-template/SKILL.md) | nothing in the vault |
+| Push ready leads (a group, a campaign, how many) | [/push](.claude/skills/push/SKILL.md) | nothing in the vault |
+| Import an Instantly campaign's copy into a lead group | [/import-template](.claude/skills/import-template/SKILL.md) | nothing in the vault |
 | Change a rule, a brief or the vault (the user asked) | [obsidian-markdown](.claude/skills/obsidian-markdown/SKILL.md) | [graph-spec](graph-spec.md), the note itself |
 | Change `knowledge.base` or draw a canvas | [obsidian-bases](.claude/skills/obsidian-bases/SKILL.md), [json-canvas](.claude/skills/json-canvas/SKILL.md) | [graph-spec](graph-spec.md) |
 | Read a web page's text (research, a missing email or website) | [defuddle](.claude/skills/defuddle/SKILL.md) | nothing in the vault |

@@ -11,7 +11,9 @@ only then does Telltale start. Do not add fields, source or write for a new camp
 or activate a campaign: the user does that.
 
 1. **Draft campaigns.** One in Instantly and one in Sendr, with the same name. Use the links given; else list the
-   drafts and ask which. Both stay drafts.
+   drafts and ask which. Both stay drafts. When the copy compares people who get a memo with people who get only the
+   email lines (a "memo vs no memo" copy), each version is its own campaign in each tool (for example "<name> · Memo"
+   and "<name> · No memo"), so the tools' own numbers compare them. The no-memo copy has no memo link.
 2. **Variables from the copy.** Read the copy document (a PDF: `uv run --with pypdf python scripts/pdf-text.py
    <file> --links`). List every `{{variable}}` in the email and LinkedIn templates, and what each one needs.
 3. **One test lead, named after the operator.** Read `.telltale/test-lead.txt` (name, email, LinkedIn URL, location);
@@ -37,14 +39,18 @@ or activate a campaign: the user does that.
    the changes they want and ask again. Do not go on without a yes.
 6. **Telltale.** With the variables locked:
    - [/import-template](../import-template/SKILL.md) adds the copy's fields to the Telltale campaign (a new one if
-     needed) and takes the Instantly campaign's copy into the lead folder that will push to it: each lead folder has
-     its own email template. A new campaign has no folder yet, so run it again for the folder once `/source` or
-     `/ingest` makes one. Field keys are exactly the Instantly variable names; lines written per lead are `written`
-     fields.
+     needed) and attaches each Instantly campaign, with its copy, to the lead group that will push to it. A new
+     campaign has no folder yet, so run it again for each group once `/source` or `/ingest` makes the folder. Field
+     keys are exactly the Instantly variable names; lines written per lead are `written` fields, shared by every
+     group or only one group's.
+   - **The split.** When the folder is made (`/source` or `/ingest` asks), choose who gets a memo: **Memo only**
+     (everyone gets a memo; the usual choice), **No memo only** (everyone gets only the email lines), **50/50**, or
+     custom percents (for example 70 memo, 30 no memo). Each person is dealt at random on their own. A memo vs no-memo
+     copy wants 50/50 unless the user says otherwise.
    - A new campaign needs its brief in `offers/<offer id>.md` before `/write`: write it when the user asks.
-   - Sendr needs a column for every field Telltale sends, plus the LinkedIn URL and `memo_url`: `preview_push` with
-     `channel: "sendr"` names what is missing in `unmapped`.
+   - Sendr needs a column for every field Telltale sends, plus the LinkedIn URL and, for the memo group, `memo_url`:
+     `preview_push` with `channel: "sendr"` names what is missing in `unmapped`.
    - Then the pipeline: `/source` or `/ingest`, `/research`, `/write`, `/images`, `/push` ([pipeline](../../../pipeline.md)).
 
 A later change to the copy or a variable goes back to step 4 for that change, then `/import-template` again for each
-folder that uses that copy; offer `/revise` for memos whose written lines no longer fit.
+group that uses that copy; offer `/revise` for memos whose written lines no longer fit.

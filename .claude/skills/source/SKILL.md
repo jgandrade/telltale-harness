@@ -39,6 +39,11 @@ the same filters; Claude reaches them as:
   error): a repeat returns the folder or run already made, so nothing is made or spent twice. Never reuse a key for
   something else.
 - Telltale `get_sourcing_run`, `list_sourcing_runs`, `resume_sourcing_run`.
+- **The split.** Every folder's leads are dealt into groups: `memo` (a full memo and its link) or `no_memo` (only the
+  email lines). A new folder starts as Memo only. Telltale `save_groups` with `{ "folder_id", "preset" }`
+  (`memo_only`, `no_memo_only`, `split_50_50`) or `{ "folder_id", "groups": [{ "name", "mode", "percent" }] }`
+  (custom, percents total 100), and an `idempotency_key`, sets it; each person is dealt at random on their own, and
+  a person keeps their group once research starts. Telltale `list_groups` shows a folder's groups and counts.
 
 This skill never calls the GetLeads connector's `export_contacts` or its enrichment tools: every export goes through
 `start_sourcing_run`, so no person is exported twice into the same campaign. Another campaign may export (and pay
@@ -63,7 +68,12 @@ for) people this one already has.
    use. Then ask: "Export <rows> leads from GetLeads for up to <rows> credits into <campaign> · folder <folder name>
    (new, or the one that has this filter), then research and write <n> of them?" (`<n>` = the rows, at most 120 in one run; the rest stay new for a later `/run`). For a `sends`
    offer, add: "…, plus the GetLeads records account-picker needs to find every relevant person per lead (Unlimited plan,
-   no cap)"; skip this when the offer's `target_credits_per_lead` is 0 (web only). Only if `.telltale/image-generator.txt` does not exist yet, ask in
+   no cap)"; skip this when the offer's `target_credits_per_lead` is 0 (web only).
+   **The split, in the same message.** For a new folder, add who gets a memo, with your suggestion first: "Memo only
+   (everyone gets a memo), No memo only (only the email lines), 50/50, or your own percents?" Suggest Memo only
+   unless the campaign is a memo vs no-memo test (then 50/50). For an existing folder, say its split (Telltale
+   `list_groups`) and change it only if the user asks. No-memo people cost less: research of the person only, a
+   few lines, no proposal or pictures. Only if `.telltale/image-generator.txt` does not exist yet, ask in
    the same message which image generator to use (the choices are in [rules/image-generator.md](../../../rules/image-generator.md); BytePlus Seedream
    5.0 flash is the suggestion) and create that file with the answer. This is the only question
    in the run. A yes covers every step below; an answer with another filter or number replaces it.
@@ -71,6 +81,9 @@ for) people this one already has.
 4. **Export.** Without a folder from step 2, call Telltale `create_folder` with `{ "offer_id", "kind": "filter",
    "name": "<filter in a few words>", "filter": <count_leads' filter>, "idempotency_key": <a new folder key> }`. A
    refusal naming another folder means it already has this filter: use that folder.
+   If the user chose a split other than Memo only (or a change to an existing folder's), call Telltale `save_groups`
+   with the `folder_id`, the preset or the groups, and a new idempotency key, before the run, so the people are dealt
+   as they arrive. A refusal (a group with people already researched cannot change its kind) is reported as it is.
    Call Telltale `start_sourcing_run` with `{ "folder_id", "idempotency_key": <a new run key>, "rows",
    "expected_total": <count_leads' total>, "confirm": true }`. A conflict saying the count changed means the
    audience moved: count again and ask again.
@@ -95,16 +108,20 @@ for) people this one already has.
    `{ "offer_id", "lead_ids": <the run's lead ids> }` instead of a limit, 25 ids at a time (5 at a time, one wave each, for a `sends`
    offer), until every lead of the run is claimed. Give each researcher the person's title and the filter's
    timing signal when it had one (changed jobs, years in position), so it looks for that first.
+   Each claimed lead says its group: a no-memo lead is researched on its own facts only (the research skill's
+   "No-memo leads").
 8. **Write.** Follow `.claude/skills/write/SKILL.md` with limit 25, and write only the items whose `lead_id` is in
-   the run; repeat until every researched lead of the run has a memo or was skipped.
+   the run; repeat until every researched lead of the run has a memo (or, in a no-memo group, its lines) or was
+   skipped.
 9. **Images.** `/write` step 8 already made the pictures of every memo it saved; do not run `/images` again. Carry
    its images-added count and anything it could not make into the report.
 10. **Report.**
     - The run: its name, the filter in plain words, the count, rows exported, new, skipped as duplicates (people
       exported before by any filter, or already in Telltale), unusable rows, and the filters left out.
-    - One line per lead: name, what GetLeads gave (title, LinkedIn, website: yes or no), where the email came from
-      (GetLeads, a web page, or none yet), the research result ("N facts", or "no detail: <reason>"), and the memo
-      (`page_url`, the writer's `fit` when off-target, or why it was skipped).
+    - The split: how many people went to each group.
+    - One line per lead: name, group, what GetLeads gave (title, LinkedIn, website: yes or no), where the email came
+      from (GetLeads, a web page, or none yet), the research result ("N facts", or "no detail: <reason>"), and the memo
+      (`page_url`, or "lines saved" for a no-memo lead; the writer's `fit` when off-target, or why it was skipped).
     - Totals: credits spent (rows exported, plus account-picker's records for a `sends` offer), emails found on the
       web, researched, no detail, memos saved, off-target, and the seats' total cost from Telltale `list_seats`.
     - **Verdict:** memos saved ÷ leads researched; whether the no-detail leads lacked a LinkedIn URL or website;

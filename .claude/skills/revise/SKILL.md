@@ -15,13 +15,17 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
 1. Call Telltale `list_feedback` with the offer id. It returns `rewrites` (with the admin's `note`),
    `comments` (open Doc comments: `comment_id`, `author`, `text`, `quoted`) and `missing` (ready memos without a
    required written field, with `fields`). Group everything by `memo_id`. If all three are empty, say so and stop.
-2. Call Telltale `list_fields` once for the written fields' instructions. Each lead folder has its own email
-   template: once you have a memo's lead (`get_memo` returns `lead.folder_id`), call `get_email_template` with that
-   `folder_id` (once per folder) for the `slots`, and give each writer the fields and its lead's folder's slots.
+2. Call Telltale `list_fields` once for the written fields' instructions (a field's scope is every group, or one
+   group: a lead writes only the shared ones and its own group's). Each campaign a group pushes to keeps its own copy:
+   once you have a memo's lead (`get_memo`; `list_leads` gives its `group`), call `get_email_template` with the
+   `group_id` and each campaign attached to the group (`list_groups`), once per group and campaign, for the `slots`,
+   and give each writer the fields and the slots of every copy of its lead's group.
 3. For each memo, call Telltale `get_memo` with its `memo_id`. It returns the current version, the prospect,
-   every fact with its id, and the fields. Then start a `memo-writer` agent (up to 5 in parallel) with: the offer
+   every fact with its id, and the fields. A memo with only lines (kind `lines`, no `page_url`) is a no-memo lead:
+   follow "No-memo leads" below. Then start a `memo-writer` agent (up to 5 in parallel) with: the offer
    id, the prospect, the current version, the note and comments to apply, the fields to fill, and the facts with ids.
-   - Only missing fields: tell it to keep everything else word for word and add only those `variables`.
+   - Only missing fields: do not rewrite the memo. Fill them as the write skill's "Fill a line added later" says
+     (`list_missing_fields`, then `save_variables`): the page, the Doc and the pictures stay as they are.
    - A missing `seat` (a memo written before seat pages): tell it to write only the seat and keep everything else
      word for word; then run `object-sourcer` on it as `/write` step 4 does.
    - A missing `sends` (a `sends` memo without its proposal, for example an old 5-send version): give it the memo's
@@ -53,3 +57,34 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
    not change. If any changed, follow `.claude/skills/images/SKILL.md` for these
    memos to make the missing images.
 8. Report one line per memo: the name, the new version and what changed.
+
+## No-memo leads: their lines, or the full proposal
+
+A no-memo lead's memo holds only its email lines (kind `lines`): no page, no Doc, no pictures.
+
+- **A note about the lines** ("softer opener"): `memo-writer` in mode `lines` on that lead (its facts, the note, its
+  current lines, the fields and slots), `fact-checker` told `check: lines` (only new facts need a check), then Telltale
+  `save_lines` again with a `note` saying what changed. It saves the next version.
+- **The full proposal** (`list_feedback` shows a rewrite with kind `lines` and the note "Write the full proposal",
+  left by the web UI's button, or the operator asks in words): the lead becomes a memo lead with its own page and
+  Doc. If the operator asked in this conversation, first say in one sentence that it looks up the people at the
+  lead's accounts and writes the whole memo with its page, Doc and pictures, and ask. If they want it later instead,
+  mark it with Telltale `request_rewrite` and the note "Write the full proposal" (the lead is held from pushing until
+  it is written). Then, one lead at a time:
+  1. **Reopen its research.** Call Telltale `claim_leads` with `{ "offer_id", "upgrade": true, "lead_ids": [<lead>] }`.
+     It comes back with `upgrading: true`, `max_targets` 30, the people already saved for it (`targets`, often one
+     or none) and its known facts. A normal claim never picks such a lead.
+  2. **On a proposal campaign, find its seats** as `/research` does for a memo lead ("Offers whose memo is a
+     proposal": `account-picker` with the GetLeads budget, then `researcher` on each new person), told who is already
+     saved so it does not pick them again, and up to 30 in all with those. Save the new people with Telltale
+     `save_targets` (numbered 1 to n; they are added after the saved ones, and the saved ones and their facts are
+     kept, since the lines already sent may rest on them), then the lead's facts with `save_facts` (sending its
+     known facts again is fine when nothing new was found). The lead is researched again.
+     A campaign whose memo is about the reader needs no seats and no new research: skip steps 1 and 2.
+  3. **Write it** as `/write` does for a memo lead (on a proposal campaign the plan, the objects, the seats and the
+     checks), from `get_memo`'s facts and `targets`, and save with Telltale `save_memo` and the note "Full proposal".
+     The memo becomes a proposal, its page and Doc are made, and the request is cleared. Then its pictures (`/images`).
+  If no one at its accounts can be found, call Telltale `mark_no_detail` with what was searched: for this lead it
+  only gives the lead back as it was (its lines stay, the request stays open). Report "no people at its accounts
+  yet: a full proposal needs them".
+- A no-memo lead already pushed keeps what was sent; a new version changes only Telltale.

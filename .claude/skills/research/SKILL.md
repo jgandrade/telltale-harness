@@ -1,11 +1,12 @@
 ---
 name: research
 description: Research new Telltale leads, one true sourced detail each, with parallel researcher agents. Use when the user types /research.
-argument-hint: "[how many, default 10, max 25] [folder name] [offer id]"
+argument-hint: "[how many, default 10, max 25] [folder name] [group: memo or no memo] [offer id]"
 disable-model-invocation: true
 ---
 
-Arguments: `$ARGUMENTS` (count, default 10, max 25; optional folder name; optional offer id).
+Arguments: `$ARGUMENTS` (count, default 10, max 25; optional folder name; optional group, such as "the no-memo
+group"; optional offer id).
 
 Offer: use the offer id from the arguments if one was given. Otherwise call Telltale `list_offers`; if it
 returns one offer, use its id, and if it returns several, show them and ask which one. Reach Telltale's data only
@@ -16,14 +17,25 @@ Folder (optional): if the arguments name a folder, call Telltale `list_folders` 
 name. Names need not be unique: if several match, show them (kind, filter or file, date made) and ask which one.
 Pass its id as `folder_id` to every tool below that takes one, so only that folder's leads are used.
 
-1. Call Telltale `claim_leads` with `{ "offer_id": <offer>, "limit": <count> }` (and `folder_id`). It returns each `lead_id`
-   with its prospect (name, company, website, attributes such as `linkedIn`, `city`, `icp`) and `known_facts`.
+Group (optional): a folder's leads are split into groups, each `memo` (a full memo and its link) or `no_memo` (only
+the email lines). If the arguments or the operator name one ("the no-memo ones"), call Telltale `list_groups` with the
+folder and pass the group's id as `group_id` to `claim_leads`. Without one, every group's leads are claimed together:
+each lead says its own mode.
+
+1. Call Telltale `claim_leads` with `{ "offer_id": <offer>, "limit": <count> }` (and `folder_id`, `group_id`). It returns each `lead_id`
+   with its prospect (name, company, website, attributes such as `linkedIn`, `city`, `icp`), `known_facts`, its
+   `mode` (`memo` or `no_memo`) and `needs_targets` with `max_targets`.
    If it returns none, say there are no new leads and stop.
    **Find the missing emails first** (see "Leads with no email" below), then research only the leads still in play.
    **Lead fields.** Call Telltale `list_fields` once with the offer id. The lead fields to fill are the active fields
-   of kind `lead` other than `linkedIn` (the campaign's own, so a custom field added later is included). For each
+   of kind `lead` other than `linkedIn` (the campaign's own, so a custom field added later is included) whose scope
+   is every group (`group_id` null) or the lead's own group. For each
    lead, its `fields_to_fill` are those whose value is empty in the prospect's attributes (by the field's
    `source_key`), each with `key`, `instruction` and `example`.
+   **Targets only when needed.** Research targets (the people at accounts) only for a lead whose `needs_targets` is
+   true, and never more than its `max_targets`: a `memo` lead of a proposal campaign (up to 30, the section below),
+   or a `no_memo` lead whose group has a line that names one person (1, see "No-memo leads"). Any other lead is
+   researched on its own facts alone.
 2. Research in waves of at most 5 leads. For each lead in a wave, start one `researcher` agent in the same
    message (so they run in parallel). Give it: `lead_id`, full name, company, website, city, icp, title, the LinkedIn URL
    (as a pointer only), the claims in `known_facts` so it does not repeat them, and the "Who reads the memo"
@@ -35,8 +47,23 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
      an `invalid_input` error such as "fact 2 has no quote", drop the facts it names and save the rest once more.
      If nothing is left, treat it as no detail.
    - Otherwise call Telltale `mark_no_detail` with `{ "lead_id", "reason": no_detail_reason }`.
-4. Report one line per lead: the name, then "researched (N facts)" or "no detail: <reason>", and the lead fields it
-   filled ("filled: industry, city").
+4. Report one line per lead: the name, its group ("memo" or "no memo"), then "researched (N facts)" or "no detail:
+   <reason>", and the lead fields it filled ("filled: industry, city").
+
+## No-memo leads (`mode` `no_memo`)
+
+A no-memo lead gets only its email lines, never a proposal, so it needs only its own facts: one true, sourced detail
+the lines can rest on. Research it as steps 2 and 3 say (the same email check, title screen and 8-search gate as
+the proposal section below, when the campaign is a proposal campaign), with no `account-picker` and no targets.
+
+Only when its `needs_targets` is true (its group has a line that names one person, like a seat teaser):
+a. `researcher` on the lead as above; keep its facts and save its `attributes`.
+b. `account-picker` told `max_targets` 1, with the lead's name, title, company, website, `industry` and `size_tier`
+   and the usual GetLeads budget: it returns the single best person.
+c. `researcher` on that one target, as step (c) below.
+d. Telltale `save_research` with `{ "lead_id", "targets": [<the one target, position 1>], "facts" }`. With no target
+   left that has a fact, save the lead's own facts with `save_facts` and report "no target found" (its line that needs
+   one stays unwritten until a target is found).
 
 ## Leads with no email
 
@@ -73,8 +100,9 @@ save one the lookup did not return.
 
 ## Offers whose memo is a proposal (`sends`)
 
-If the offer's `memo_format` (from `list_offers`) is `sends`, each lead needs the lead's own facts and 1 to 30
-targets: the people at their accounts who get a seat on the proposal. Work in waves of at most 5 leads, and claim
+If the offer's `memo_format` (from `list_offers`) is `sends`, each `memo` lead (its `needs_targets` true) needs the
+lead's own facts and 1 to 30 targets: the people at their accounts who get a seat on the proposal. A `no_memo` lead
+follows "No-memo leads" above instead (the title screen and the gate below still apply). Work in waves of at most 5 leads, and claim
 each wave just before researching it (`claim_leads` with `limit` 5, or the wave's `lead_ids`), since a lead takes
 longer.
 
@@ -82,8 +110,10 @@ longer.
 `account-picker` a budget of 300 records per lead, whatever the offer's `target_credits_per_lead` says (0 there
 still means web only), and do not ask. Wallet cash (`verify_emails`) is separate and still gets a quote and a yes.
 
-**Seats.** No set number of accounts and no cap per account: the picker takes every account that fits and every
-person there who matters to the sale, up to the app's 30 seats (the best 30 when more qualify). A person with nothing
+**Seats.** Aim for 20 to 30 per proposal. No set number of accounts and no cap per account: the picker takes every
+account that fits and every person there who matters to the sale, up to the app's 30 seats (the best 30 when more
+qualify). Under 20, it keeps looking before it stops. A proposal that still ends under 20 is not refused: report the
+lead with its seat count and why, and never pad it with people who do not fit. A person with nothing
 personal online keeps their seat on their account's news plus their confirmed role (a `company` fact).
 
 **Screen first, cheaply.** "Research N leads" means N leads that pass: keep claiming waves until N pass or the

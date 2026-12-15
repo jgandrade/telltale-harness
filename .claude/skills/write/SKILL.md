@@ -1,11 +1,11 @@
 ---
 name: write
-description: Write fact-checked memos for researched Telltale leads with memo-writer, seat-writer and fact-checker agents. Use when the user types /write.
-argument-hint: "[how many, default 10, max 25] [folder name] [offer id]"
+description: Write fact-checked memos (or, for no-memo leads, only their email lines) for researched Telltale leads with memo-writer, seat-writer and fact-checker agents, and fill a line added later. Use when the user types /write.
+argument-hint: "[how many, default 10, max 25] [folder name] [group: memo or no memo] [offer id]"
 disable-model-invocation: true
 ---
 
-Arguments: `$ARGUMENTS` (count, default 10, max 25; optional folder name; optional offer id).
+Arguments: `$ARGUMENTS` (count, default 10, max 25; optional folder name; optional group; optional offer id).
 
 Offer: use the offer id from the arguments if one was given. Otherwise call Telltale `list_offers`; if it
 returns one offer, use its id, and if it returns several, show them and ask which one. Reach Telltale's data only
@@ -19,19 +19,26 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
 Folder (optional): if the arguments name a folder, call Telltale `list_folders` with the offer and match it by
 name. Names need not be unique: if several match, show them (kind, filter or file, date made) and ask which one.
 Pass its id as `folder_id` to every tool below that takes one, so only that folder's leads are used.
+Group (optional): if the arguments or the operator name one ("the no-memo ones"), call Telltale `list_groups` with
+the folder and pass the group's id as `group_id` to `list_unwritten`.
 
-1. Call Telltale `list_fields` with the offer id. Keep the active `written` fields: key, instruction,
-   example, max_length, required. These go in `variables`. Do not write `memo_url`; the app fills it.
-2. Call Telltale `list_unwritten` with `{ "offer_id", "limit": <count> }` (and `folder_id`). Each item has `lead_id`,
-   `folder_id`, `prospect` and `facts` (each with `id`, `claim`, `source_url`, `quote`). If it returns none, say so and stop.
-   Each lead folder has its own email template. Call Telltale `get_email_template` once per `folder_id` among the
-   items. Keep each folder's `slots`: for each written field, every enabled place it sits in that folder's copy with
-   the text `before` and `after` it; a field with no slots is not in that copy (write it anyway, it is not sent).
-   If a folder's `problems` is not empty, say so at the start and in the report (pushing that folder is blocked
-   until it is fixed); a folder with no template at all: skip its leads and say "add the folder's email template
-   first" (its lines could not be checked against any copy).
+1. Call Telltale `list_unwritten` with `{ "offer_id", "limit": <count> }` (and `folder_id`, `group_id`). Each item has
+   `lead_id`, `folder_id`, `group` (`id`, `name`, `mode`), `prospect`, `facts` (each with `id`, `claim`, `source_url`,
+   `quote`), `targets`, `fields` (its group's written fields: key, instruction, example, max_length, required; they go
+   in `variables`; never write `memo_url`, the app fills it) and `templates` (the copy of every campaign attached to
+   its group). If it returns none, say so and stop.
+   **Split by mode.** After step 2 (every lead needs its slots), items whose `group.mode` is `no_memo` follow
+   "No-memo leads: only the lines" below; the rest follow steps 3 to 9.
+2. **Slots.** Each campaign a group pushes to keeps its own copy, attached to the group. For each group among the
+   items, call Telltale `get_email_template` with `group_id` and each attached Instantly campaign's `campaign_id`
+   (from `templates`). Keep every copy's `slots`: for each written field, every enabled place it sits in that copy
+   with the text `before` and `after` it. A lead's lines must read right in the slots of every copy of its group; a
+   field with no slots in any copy is not sent (write it anyway). If a copy's `problems` is not empty, say so at the
+   start and in the report (pushing the group to that campaign is blocked until it is fixed). A group with no copy
+   at all: skip its leads and say "bring in the email copy of the campaign this group will go to first" (its lines
+   could not be checked against any copy).
 3. For up to 5 leads at a time, in parallel, start a `memo-writer` agent. Give it the offer id, the prospect (with its
-   attributes: city, title, icp), the facts with their ids, the written fields and the slots of the lead's folder, and tell it to read
+   attributes: city, title, icp), the facts with their ids, the lead's `fields` and the slots of its group's copies, and tell it to read
    [rules/memo-voice.md](../../../rules/memo-voice.md), [rules/reader-memo.md](../../../rules/reader-memo.md), [rules/seat.md](../../../rules/seat.md) and the offer brief. It returns JSON with `headline`, `true_detail`, `body`,
    `gift_ideas`, `cta`, `variables`, `cited_fact_ids`, `seat` (with an object idea: `name`, `plate`, `why`) and `fit`.
 4. For each draft, start an `object-sourcer` agent with the offer id, the seat's object idea, the `true_detail` and
@@ -51,7 +58,8 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
 7. Call Telltale `save_memo` with `lead_id`, the draft fields with the full `seat` (not `fit`) and
    `"checker_report": { "verdicts": <the verdicts> }`. If it answers with `invalid_input` (for example a written
    field over max_length or missing, or a seat problem), fix only what it names and save once more.
-8. **Images, always, without asking.** Follow `.claude/skills/images/SKILL.md` for the memos saved in this run,
+8. **Images, always, without asking.** Follow `.claude/skills/images/SKILL.md` for the memos saved in this run (never
+   for no-memo leads: they have no pictures),
    so every memo page and Doc gets its pictures in the same run. If it cannot make images (no storage, no image
    credits), say so in the report and go on; the memos are saved. LinkedIn captures need the operator's Chrome: do
    them when Claude in Chrome is connected, otherwise list them in the report for `/images`.
@@ -91,7 +99,7 @@ is a whole proposal, laid out and written like Danilo's v16 proposal ([rules/pro
   rest), and tell the fact-checker which of their facts are already verified: it fetches only the new ones. If anything still fails, do not retry: skip the memo and report it for human review, naming the parts that
   failed and why.
 - **Files, not conversation.** Give every helper above its inputs as files in the lead's run folder (`unwritten.json`
-  from `list_unwritten`, `template.json` from `get_email_template`, `../fields.json`) and an output path: `plan.json`,
+  from `list_unwritten`, with the lead's `fields`; `template-<campaign>.json` from `get_email_template` for each of its group's copies) and an output path: `plan.json`,
   `objects-<a>-<b>.json`, `seats-<a>-<b>.json`, `check-<part>.json`. Writers read
   [rules/lessons-writing.md](../../../rules/lessons-writing.md) first. Fact-checkers return, for every unsupported
   sentence, the exact replacement wording (`fix`): apply those fixes to the draft by script, and send a part back
@@ -106,4 +114,55 @@ is a whole proposal, laid out and written like Danilo's v16 proposal ([rules/pro
 - Step 9: report the name, images added, `page_url`, `doc_url`, the number of seats and waves, the total cost, and any `dropped`
   targets.
 
-A memo is live and pushable as soon as `save_memo` accepts it. Pushing is `/push` or the web UI, never part of /write.
+## No-memo leads: only the lines
+
+A lead whose `group.mode` is `no_memo` gets no proposal, no page, no Google Doc and no pictures: only its email lines,
+fact-checked like any memo. It is the cheap arm of a memo vs no-memo test, so keep it cheap.
+
+1. Batch the no-memo items, up to 5 per batch, all batches in the same message. Start one `memo-writer` per batch and
+   say the mode is `lines`. Give it the offer id and, for each lead, the prospect (with its attributes), the facts
+   with ids, its one target with that target's facts if it has one, its `fields` and the slots of its group's copies
+   (step 2). Write the inputs to `<run folder>/lines-<a>-<b>.json` and give an output path. It returns, per lead,
+   `true_detail`, `variables`, `cited_fact_ids` and `fit`, plus `dropped`.
+2. One `fact-checker` per batch, told `check: lines`, with the drafts, every cited fact (id, claim, source_url,
+   quote), the prospects, the fields and the offer id. It returns per lead `verdicts`, `unsupported` and `fields`.
+3. A lead with a `failed` verdict, an `unsupported` line or a field problem goes back to `memo-writer` once (mode
+   `lines`, that lead alone, its failed facts removed), and is checked again for its new facts only. Still failing:
+   skip it and report it for human review. A lead whose line needs a target but has none: skip it and say so.
+4. Save each lead with Telltale `save_lines` `{ "lead_id", "true_detail", "variables", "cited_fact_ids",
+   "checker_report": { "verdicts" } }`; from a script, `node scripts/telltale.mjs save_lines --args <file> --out
+   <file>`. If it answers `invalid_input` (a line over max_length, a missing field, a slot it breaks), fix only what it
+   names and save once more. The lead is ready to push at once.
+5. Report one line per lead: the name, "lines saved", each line (`key: value`), and the writer's `fit` when it is
+   off-target.
+
+The operator can later ask for a no-memo lead's full proposal (the web UI's "Write the full proposal"): `/revise` does
+it.
+
+## Fill a line added later
+
+When a written field is added after leads were written ("add line6 to the ones already done", or the push preview
+says leads are held for a missing field), write only that line for the leads that lack it, from the facts already
+saved: no new research, no new memo, no new pictures. Pushed leads keep what was sent and are not touched.
+
+0. Ask first, in plain words: "<n> people in <group> are missing the line <field>. Write it from what we already
+   found about them?" (The push preview's `fill` count gives n.)
+1. Find the group (Telltale `list_groups` with the folder). Call Telltale `list_missing_fields` with `{ "group_id",
+   "keys": [<the field keys>], "limit": 25 }`. It returns `fields` (the lines to write), `templates` (the group's
+   copies) and `leads`, each with `lead_id`, `memo_id`, `missing`, current `variables`, `facts` and `targets`. None:
+   say every lead has the line and stop. Get the slots as step 2 does.
+2. Batches of up to 5 leads, one `memo-writer` each, mode `lines` with `fill`: per lead the prospect, facts, targets,
+   current `variables` and the `missing` keys; the `fields` and slots. It writes only the missing keys.
+3. One `fact-checker` per batch, told `check: lines`, `fill`. Facts the memo already cites were verified before
+   (Telltale `get_memo` `version.checker_report`): tell it so; it fetches only the new ones. Redo a failure once, as
+   above.
+4. Save each lead with Telltale `save_variables` `{ "lead_id", "variables": <only the new keys>, "cited_fact_ids",
+   "checker_report": { "verdicts": <new facts only> } }`. The memo, its page, Doc and pictures stay as they are.
+5. Repeat until `list_missing_fields` returns no lead you have not tried. Report the count filled per field, and name
+   any lead whose saved facts could not carry the line.
+
+More than 3 leads to fill: run them in waves (CLAUDE.md), `node scripts/run-waves.mjs --offer <offer id> --group
+<group id> --fill <field keys> --leads <n>`.
+
+A memo (or a no-memo lead's lines) is live and pushable as soon as Telltale accepts it. Pushing is `/push` or the web
+UI, never part of /write.

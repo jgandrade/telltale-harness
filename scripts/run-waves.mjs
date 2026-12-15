@@ -4,12 +4,21 @@
  * conversation grows big (a step re-reads the whole conversation, so one long session costs far more than several
  * short ones). Each wave is a headless Sonnet session that does up to --wave leads and ends with one RESULT line.
  *
- *   node scripts/run-waves.mjs --offer <offer id> --folder "<folder name or id>" [--leads 10] [--wave 3]
- *        [--parallel 1] [--model sonnet] [--effort medium] [--dry-run]
+ *   node scripts/run-waves.mjs --offer <offer id> (--folder "<folder name or id>" | --group <group id>)
+ *        [--fill <field key,field key>] [--leads 10] [--wave 3] [--parallel 1] [--model sonnet] [--effort medium]
+ *        [--dry-run]
+ *
+ * --group claims only that lead group's leads (list_groups). A claimed lead carries its group's mode:
+ *   memo     research, the full memo (proposal) and its pictures, as before;
+ *   no_memo  research of the lead's own facts (one target only when the claim says it needs one), then only the
+ *            written lines (save_lines): no proposal, no Doc, no pictures.
+ * --fill (needs --group) writes only the given written fields for the group's leads that lack them (a field added
+ *   later), from their saved facts: list_missing_fields, then save_variables. No research, no claims, no pictures.
  *
  * The keys (TELLTALE_MCP_TOKEN, ARK_API_KEY) are read from the shell or the Windows user environment and passed to the
- * waves; they are never printed. Waves may not push, remove people, start GetLeads pulls or spend wallet cash.
- * Writes .telltale/runs/<date>-waves-<time>/wave-<n>.json (each wave's result and usage) and prints one line per wave.
+ * waves; they are never printed. Waves may not push, remove people, start GetLeads pulls, change groups or campaigns,
+ * or spend wallet cash. Writes .telltale/runs/waves-<time>/wave-<n>.json (each wave's result and usage) and prints
+ * one line per wave.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -20,6 +29,8 @@ const { values: v } = parseArgs({
   options: {
     offer: { type: "string" },
     folder: { type: "string" },
+    group: { type: "string" },
+    fill: { type: "string" },
     leads: { type: "string", default: "10" },
     wave: { type: "string", default: "3" },
     parallel: { type: "string", default: "1" },
@@ -28,10 +39,13 @@ const { values: v } = parseArgs({
     "dry-run": { type: "boolean" },
   },
 });
-if (!v.offer || !v.folder) {
-  console.error('Usage: node scripts/run-waves.mjs --offer <offer id> --folder "<folder>" [--leads 10] [--wave 3]');
+const fillKeys = (v.fill ?? "").split(",").map((k) => k.trim()).filter(Boolean);
+if (!v.offer || (!v.folder && !v.group) || (v.fill !== undefined && (!v.group || fillKeys.length === 0))) {
+  console.error('Usage: node scripts/run-waves.mjs --offer <offer id> (--folder "<folder>" | --group <group id>)' +
+    " [--fill <field key,field key>] [--leads 10] [--wave 3]\n--fill needs --group and at least one field key.");
   process.exit(1);
 }
+const filling = fillKeys.length > 0;
 
 function userEnv(name) {
   if (process.env[name]) return process.env[name];
@@ -53,51 +67,98 @@ for (const k of ["TELLTALE_MCP_TOKEN", "ARK_API_KEY"]) {
 
 const T = "mcp__claude_ai_Telltale-web_MCP__";
 const G = "mcp__claude_ai_Getleads_MCP__";
-const allowed = [
-  "Agent", "Read", "Glob", "Grep", "WebSearch", "WebFetch", "Write(/.telltale/runs/**)", "Edit(/.telltale/runs/**)",
-  ...["telltale", "agent-result", "proposal-assemble", "image-batch", "image-generate", "memo-image", "usage-audit", "lead-file"]
-    .map((s) => `Bash(node scripts/${s}.mjs *)`),
-  "Bash(node -e *)", "Bash(mkdir *)", "Bash(date *)", "Bash(ls *)",
-  ...["list_offers", "list_folders", "list_fields", "claim_leads", "get_lead", "list_leads", "set_lead_email",
-    "set_lead_attributes", "save_facts", "save_targets", "save_research", "mark_no_detail", "list_unwritten",
-    "get_email_template", "save_memo", "get_memo", "list_memos", "list_memos_missing_images", "set_memo_image",
-    "retry_doc", "connection_status", "pipeline_stats", "list_facts", "list_seats"].map((t) => T + t),
+// Research and pictures: memo and no-memo waves only. A fill wave writes from saved facts, so it gets neither.
+const researchTools = [
+  "WebSearch",
+  ...["claim_leads", "set_lead_email", "set_lead_attributes", "save_facts", "save_targets", "save_research",
+    "mark_no_detail"].map((t) => T + t),
   ...["search_contacts", "count_contacts", "get_available_columns", "get_available_values",
     "getleads_get_emails_from_linkedin_batch", "get_fair_use"].map((t) => G + t),
 ];
+const pictureTools = [
+  ...["image-batch", "image-generate", "memo-image"].map((s) => `Bash(node scripts/${s}.mjs *)`),
+  ...["list_memos_missing_images", "set_memo_image", "retry_doc"].map((t) => T + t),
+];
+// A fill wave adds lines to memos already saved (save_variables); it never saves a new memo or lines memo.
+const newMemoTools = ["save_memo", "save_lines"].map((t) => T + t);
+const allowed = [
+  "Agent", "Read", "Glob", "Grep", "WebFetch", "Write(/.telltale/runs/**)", "Edit(/.telltale/runs/**)",
+  ...["telltale", "agent-result", "proposal-assemble", "usage-audit", "lead-file"]
+    .map((s) => `Bash(node scripts/${s}.mjs *)`),
+  "Bash(node -e *)", "Bash(mkdir *)", "Bash(date *)", "Bash(ls *)",
+  ...["list_offers", "list_folders", "list_groups", "list_fields", "get_lead", "list_leads", "list_unwritten",
+    "get_email_template", "list_missing_fields", "save_variables", "get_memo", "list_memos", "connection_status",
+    "pipeline_stats", "list_facts", "list_seats"].map((t) => T + t),
+  ...(filling ? [] : [...researchTools, ...pictureTools, ...newMemoTools]),
+];
 const blocked = [
   ...["push_leads", "retry_push_batch", "remove_person", "start_sourcing_run", "resume_sourcing_run", "update_offer",
-    "create_offer", "save_email_template", "import_email_template", "archive_folder", "archive_field", "save_field",
-    "request_rewrite"].map((t) => T + t),
+    "create_offer", "save_email_template", "import_email_template", "attach_campaign", "save_groups", "create_folder",
+    "archive_folder", "archive_field", "save_field", "request_rewrite", "save_memo_page",
+    "create_memo_from_template"].map((t) => T + t),
   ...["verify_emails", "verify_emails_from_csv", "start_email_validation", "export_contacts", "export_companies",
     "create_topup_link", "configure_auto_topup"].map((t) => G + t),
   "mcp__claude-in-chrome__*",
+  ...(filling ? [...researchTools, ...pictureTools, ...newMemoTools] : []),
 ];
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const runDir = join(".telltale", "runs", `waves-${stamp}`);
 mkdirSync(runDir, { recursive: true });
 
-function wavePrompt(n, count) {
+const where = v.group
+  ? `the lead group ${v.group}${v.folder ? ` (folder "${v.folder}")` : ""} of the campaign ${v.offer}` +
+    (filling ? "" : ` (pass group_id ${v.group} to claim_leads and list_unwritten)`)
+  : `the folder "${v.folder}" of the campaign ${v.offer}`;
+const common = [
+  `Never push, never remove a person, never start a GetLeads pull, never change a folder's groups or a group's`,
+  `campaigns, never spend wallet cash: report those instead.`,
+  `Run folder: ${runDir}/wave-<n>/ (one subfolder per lead). Start helpers in the foreground (several in one message`,
+  `for parallel work), never in the background, and give each an output file path.`,
+];
+
+function wavePrompt(n, count, skip) {
+  const head = `You are wave ${n} of an automatic run started by the operator, with no person watching: never ask a question.`;
+  const tail = (result) => [...common.map((l) => l.replace("<n>", String(n))), `End your final message with exactly one line:`, result];
+  if (filling) {
+    return [
+      head,
+      `Task: fill the written fields ${fillKeys.join(", ")} for up to ${count} leads of ${where} that lack them, following`,
+      `CLAUDE.md and the "Fill a line added later" section of the /write skill (with its "keep it cheap" rules). Call`,
+      `list_missing_fields with group_id ${v.group}, keys ${JSON.stringify(fillKeys)} and limit ${Math.min(25, count + skip.length)}.`,
+      skip.length ? `Leave out these lead_ids (an earlier wave could not fill them): ${skip.join(", ")}.` : ``,
+      `Write only the missing lines, from each lead's saved facts (no research, no new memo, no pictures), fact-check`,
+      `the facts the new lines cite, and save each lead with save_variables. A lead whose saved facts cannot carry a`,
+      `line goes in "held" with the reason. The operator already said yes to writing these lines for this run.`,
+      ...tail(
+        `RESULT {"done":[{"lead_id":"","name":"","company":"","filled":["<key>"]}],"skipped":[{"lead_id":"","name":"","reason":""}],"held":[{"lead_id":"","name":"","reason":""}],"no_more_leads":false}`,
+      ),
+    ].filter(Boolean).join("\n");
+  }
   return [
-    `You are wave ${n} of an automatic run started by the operator, with no person watching: never ask a question.`,
-    `Task: research ${count} leads that pass the checks from the folder "${v.folder}" of the campaign ${v.offer}, then write`,
-    `their memos and make their pictures, following CLAUDE.md and the /research, /write and /images skills (with their`,
-    `"keep it cheap" rules). The operator already said yes to research, GetLeads lookups, writing and pictures for this run.`,
-    `Never push, never remove a person, never start a GetLeads pull, never spend wallet cash: report those instead.`,
+    head,
+    `Task: research ${count} leads that pass the checks from ${where}, then write them and make the pictures of the memo`,
+    `leads, following CLAUDE.md and the /research, /write and /images skills (with their "keep it cheap" rules). Each`,
+    `claimed lead carries its group's mode. memo: the full memo and its pictures, as the skills say. no_memo: research`,
+    `the lead's own facts (and one target only when claim_leads says needs_targets), then write only its lines and save`,
+    `them with save_lines: no proposal, no Doc, no pictures. The operator already said yes to research, GetLeads lookups,`,
+    `writing and pictures for this run.`,
     `A lead with no email found is marked no detail ("no email found") and listed in the result; do not remove it.`,
-    `Run folder: ${runDir}/wave-${n}/ (one subfolder per lead). Start helpers in the foreground (several in one message`,
-    `for parallel work), never in the background, and give each an output file path.`,
-    `End your final message with exactly one line:`,
-    `RESULT {"done":[{"name":"","company":"","seats":0,"page_url":"","doc_url":"","fit":""}],"skipped":[{"name":"","reason":""}],"held":[{"name":"","reason":""}],"no_more_leads":false}`,
+    ...tail(
+      `RESULT {"done":[{"name":"","company":"","mode":"memo","seats":0,"page_url":"","doc_url":"","lines":{},"fit":""}],"skipped":[{"name":"","reason":""}],"held":[{"name":"","reason":""}],"no_more_leads":false}` +
+        `\n(For a no_memo lead: mode "no_memo", seats 0, page_url and doc_url "", lines = the saved lines by field key.)`,
+    ),
   ].join("\n");
 }
 
-function runWave(n, count) {
+function runWave(n, count, skip) {
   return new Promise((resolve) => {
-    const args = ["-p", wavePrompt(n, count), "--model", v.model, "--effort", v.effort, "--output-format", "json",
+    const args = ["-p", wavePrompt(n, count, skip), "--model", v.model, "--effort", v.effort, "--output-format", "json",
       "--allowedTools", ...allowed, "--disallowedTools", ...blocked];
-    if (v["dry-run"]) return resolve({ n, dry: true, args });
+    if (v["dry-run"]) {
+      writeFileSync(join(runDir, `wave-${n}.json`), JSON.stringify({ n, dry: true, args }, null, 2));
+      return resolve({ n, dry: true, args });
+    }
     // Started directly (no shell), so the prompt's quotes and line breaks reach claude intact.
     const child = spawn(process.env.CLAUDE_BIN || "claude", args, { env, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
@@ -130,12 +191,19 @@ let done = 0;
 let n = 0;
 let stop = false;
 const all = [];
+// Fill waves list the same unfilled leads again, so leads a wave could not fill are left out of the next ones.
+const skip = new Set();
+const what = (x) => {
+  if (filling) return `${x.name} (filled ${(x.filled ?? []).join(", ") || "nothing"})`;
+  if (x.mode === "no_memo") return `${x.name} (lines: ${Object.keys(x.lines ?? {}).join(", ") || "none"})`;
+  return `${x.name} (${x.seats} seats)`;
+};
 async function worker() {
   while (!stop && done < target) {
     const count = Math.min(size, target - done);
     if (count <= 0) break;
     const k = ++n;
-    const r = await runWave(k, count);
+    const r = await runWave(k, count, [...skip]);
     all.push(r);
     if (r.dry) {
       console.log(`wave ${k}: dry run, ${r.args.length} args`);
@@ -144,12 +212,14 @@ async function worker() {
     }
     const d = r.result?.done ?? [];
     done += d.length;
-    const names = d.map((x) => `${x.name} (${x.seats} seats)`).join(", ") || "none";
+    for (const x of [...(r.result?.skipped ?? []), ...(r.result?.held ?? [])]) if (x.lead_id) skip.add(x.lead_id);
+    const names = d.map(what).join(", ") || "none";
     console.log(`wave ${k}: ${d.length} done [${names}], ${r.result?.skipped?.length ?? "?"} skipped, ${r.result?.held?.length ?? 0} held` +
       `${r.cost_usd != null ? `, $${r.cost_usd.toFixed(2)} equiv` : ""}${r.result ? "" : ` (no RESULT line, exit ${r.code}: see wave-${k}.json)`}`);
     if (!r.result || r.result.no_more_leads || d.length === 0) stop = true;
   }
 }
 await Promise.all(Array.from({ length: width }, worker));
-writeFileSync(join(runDir, "summary.json"), JSON.stringify({ target, done, waves: all.length }, null, 2));
-console.log(`${done} of ${target} leads done in ${all.length} wave(s). Details: ${runDir}`);
+writeFileSync(join(runDir, "summary.json"),
+  JSON.stringify({ target, done, waves: all.length, group: v.group ?? null, fill: filling ? fillKeys : null }, null, 2));
+console.log(`${done} of ${target} leads ${filling ? "filled" : "done"} in ${all.length} wave(s). Details: ${runDir}`);

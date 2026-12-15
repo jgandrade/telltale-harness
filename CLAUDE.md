@@ -21,9 +21,11 @@ to them.
   | "here is a list", a file in `inbox/` | `ingest` |
   | "look these people up" | `research` |
   | "write the memos" / "add the pictures" | `write` / `images` |
-  | "change this memo", "I left comments" | `revise` |
+  | "split", "memo vs no memo", "50/50", "half without a memo" | `source` or `ingest` for a new folder (they ask the split); `new-campaign` when starting a campaign |
+  | "fill the new line", "add line6 to the ones already written" | `write` (its "Fill a line added later") |
+  | "change this memo", "I left comments", "give them the full proposal" | `revise` |
   | "do the whole thing" | `run` |
-  | "send them", "add them to Instantly or Sendr" | `push` |
+  | "send them", "add them to Instantly or Sendr", "push 100 to campaign X" | `push` (it asks the group, the campaign and how many) |
   | "bring in the Instantly emails" | `import-template` |
   | something is not connected or not working | `setup` |
 
@@ -34,7 +36,8 @@ to them.
 - **Lead them to the next step.** When a step is done, say what it produced and ask whether to do the next one in the
   [pipeline](pipeline.md).
 - **Plain words.** Say "fill-in field" for a variable, "email steps" for a sequence, "move into the campaign" for a
-  push. No tool names, ids, JSON or command names unless they ask.
+  push, "people with a memo" and "people with only the email lines" for the memo and no-memo groups. No tool names,
+  ids, JSON or command names unless they ask.
 
 ## The harness
 
@@ -57,10 +60,12 @@ to them.
 **More than 3 leads: run them in waves, never in this conversation.** When the operator asks to research or write
 more than 3 leads ("research 10 leads and create memos"), settle the campaign and folder, say in one sentence what
 will happen, and run `node scripts/run-waves.mjs --offer <offer id> --folder "<folder name>" --leads <n>` in the
-background (`run_in_background`). It runs fresh Sonnet sessions of 3 leads each, one after another, with no push,
+background (`run_in_background`); add `--group <group id>` for one group of the folder (memo or no memo), or
+`--group <group id> --fill <field keys>` to write a line added later for the people who lack it, from what was
+already found. It runs fresh Sonnet sessions of 3 leads each, one after another, with no push,
 no removal, no GetLeads pull and no wallet spend; each wave ends with one RESULT line. Relay each wave's line as it
-finishes, and at the end report one line per memo (name, seats, page) and the skipped and held leads. Then run the
-usage report for the run's time window.
+finishes, and at the end report one line per memo (name, seats, page; or the lines saved for a no-memo person) and
+the skipped and held leads. Then run the usage report for the run's time window.
 
 **Running the pipeline (research, write, images, run): keep it cheap.** Never wrap a lead or a stage in a
 general-purpose helper; start the harness's named helpers directly, each with an output file in the run folder

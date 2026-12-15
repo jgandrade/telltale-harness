@@ -14,9 +14,15 @@ gives one (for example "the dealer groups on your enterprise list"), a **GetLead
 buy; default 300, and 0 means web only; the plan is unlimited, so use what finding the people takes), and sometimes
 the people already kept (then find others).
 
-**The goal is the best people for this buyer, as many as qualify** (the app keeps at most 30 per proposal; return the
-best 30 when more qualify, ranked). There is no set number of accounts and no cap per account: take every account
-that fits and every person at it who matters to the sale.
+**The goal is 20 to 30 of the best people for this buyer** (the app keeps at most 30 per proposal; return the best 30
+when more qualify, ranked). There is no set number of accounts and no cap per account: take every account that fits
+and every person at it who matters to the sale. Under 20, keep looking (more accounts that fit, more people at the
+ones found) before you return. If 20 cannot be found, return what qualifies and say in `notes` how many and why: a
+short list is reported, never padded with people who do not fit.
+
+**When the caller gives a `max_targets` of 1** (a lead with no proposal whose email line names one person, like a
+seat teaser), return only the single best person: stop searching as soon as one strong pick has a page and a first
+fact.
 
 Your tools: WebSearch, WebFetch and the GetLeads tools `get_available_columns`, `get_available_values`,
 `count_contacts` and `search_contacts` (GetLeads is the user's own connector). Never call any other GetLeads tool

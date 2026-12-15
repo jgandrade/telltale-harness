@@ -16,6 +16,10 @@ Folder (optional): if the arguments name a folder, call Telltale `list_folders` 
 name. Names need not be unique: if several match, show them (kind, filter or file, date made) and ask which one.
 Pass its id as `folder_id` to every tool below that takes one, so only that folder's leads are used.
 
+**No-memo leads get no pictures.** A lead in a no-memo group has only its email lines (a lines memo: no page, no Doc,
+`page_url` null in `get_memo`). Skip any such memo wherever it shows up, and never ask about pictures for a folder or
+group that is no-memo only.
+
 1. Call Telltale `connection_status`. If `images` is false, say image storage is not set up (S3 and
    CloudFront settings) and stop.
 2. Read [rules/image-generator.md](../../../rules/image-generator.md), [rules/gift-images.md](../../../rules/gift-images.md),

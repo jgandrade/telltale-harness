@@ -31,8 +31,12 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
    Every lead comes in through a folder. By default the file makes its own folder, named after the file (importing
    the same file again finds that folder). If the user named a folder, find it with Telltale `list_folders`: only a
    `file` folder (or Hand-picked) can take a file; a filter folder holds only its filter's runs.
-   Show the map, the offer, the folder and the row count, and ask the user to confirm or correct it. Do not import
-   before a yes.
+   **The split.** Ask in the same message who gets a memo, with your suggestion first: "Memo only (everyone gets a
+   memo), No memo only (only the email lines), 50/50, or your own percents?" Suggest Memo only unless the campaign
+   is a memo vs no-memo test (then 50/50). Each person is dealt at random on their own. For an existing folder, say
+   its split (Telltale `list_groups`) and change it only if the user asks.
+   Show the map, the offer, the folder, the split and the row count, and ask the user to confirm or correct it. Do
+   not import before a yes.
 5. Run `node scripts/lead-file.mjs chunk inbox/<file>`. It prints `file_name`, `sha256`, `chunk_total` and
    `chunks_dir`, and writes one JSON array of rows per chunk (100 rows each) to `chunks_dir/<index>.json`.
    For each chunk in order (0 to `chunk_total` - 1): read `chunks_dir/<index>.json` and call Telltale `import_leads`
@@ -43,6 +47,11 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
    many were left out.
 6. Add up the calls and report the folder they went into (`folder_id`), `dropped_columns` if any, then new, existing and invalid counts and the first invalid
    rows. A repeated chunk or file is a no-op; that is fine. Then delete `chunks_dir`.
+   **Set the split** the user chose, unless it is Memo only (every new folder starts that way): Telltale
+   `save_groups` with `{ "folder_id", "preset" }` (`no_memo_only`, `split_50_50`) or `{ "folder_id", "groups": [{
+   "name", "mode": "memo" | "no_memo", "percent" }] }` for custom percents (they total 100), and a new
+   `idempotency_key` (8 to 100 letters, digits, `-`, `_`, `:`; send the same one on a retry). The new people are not
+   researched yet, so all of them are dealt. Report how many went to each group.
 7. Move the file: `mv "inbox/<file>" inbox/_imported/`.
 
 Never edit a lead file. Never paste lead rows into chat beyond the 3 sample rows.

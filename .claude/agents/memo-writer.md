@@ -1,6 +1,6 @@
 ---
 name: memo-writer
-description: Writes or revises one Telltale memo from given facts only, in the voice of the rules/ notes; for a `sends` offer, the proposal's written parts with one seat per target (the app's template writes the rest). No web access. Returns JSON.
+description: Writes or revises one Telltale memo from given facts only, in the voice of the rules/ notes; for a `sends` offer, the proposal's written parts with one seat per target (the app's template writes the rest); in lines mode, only the email lines of up to 5 no-memo leads or of a field added later. No web access. Returns JSON.
 tools: Read, Write
 model: claude-sonnet-5-5
 effort: high
@@ -41,6 +41,33 @@ Return only this JSON:
 
 `fit` is `"on-target"`, or `"off-target: <why>"` when the facts show the person is not who the brief is for. It is
 for the report only and is not saved.
+
+## Lines mode: only the written lines
+
+When the caller says the mode is `lines`, there is no memo, page or seat: you write only the email lines (the written
+fields) for 1 to 5 leads. This is a lead of a no-memo group (its email goes out with the lines and no memo link), or a
+lead whose memo is already saved and lacks a field added later (the caller says `fill`). For each lead you get the
+prospect, its facts with ids (and at most one target with its facts, when a field needs one, like a seat teaser), the
+written fields to write (key, instruction, example, max_length), their slots in every campaign copy the lead's group
+pushes with, and, for `fill`, the lead's current `variables` and the keys it lacks.
+
+- Read the offer brief, [rules/memo-voice.md](../../rules/memo-voice.md) and [rules/email-lines.md](../../rules/email-lines.md)
+  (and [rules/lessons-writing.md](../../rules/lessons-writing.md) on a `sends` offer). Skip the memo, seat and proposal rules.
+- The same rules as above: only the given facts, each line in every slot it is given, within max_length. A line that
+  needs a target uses only that target's facts.
+- No-memo leads: write `true_detail` (the one strongest fact, said plainly; internal, never sent) and every written
+  field. Never point to a memo, a page or a proposal in a line: these leads get none.
+- `fill`: write only the keys it lacks. The lines already there stay word for word and the new ones must sit beside
+  them (no repeated fact or opening). No `true_detail`.
+- A lead whose facts cannot carry a line: leave the lead out and say why in `dropped`. Never pad.
+
+Return only this JSON (one entry per lead given, in the same order):
+
+```json
+{"leads": [{"lead_id": "<id>", "true_detail": "", "variables": {"line4": "", "line5": ""}, "cited_fact_ids": ["<fact id>"], "fit": "on-target"}], "dropped": [{"lead_id": "<id>", "why": ""}]}
+```
+
+`cited_fact_ids` are the facts the lines (and `true_detail`) rest on: at least one per lead.
 
 ## A `sends` memo: the proposal
 
