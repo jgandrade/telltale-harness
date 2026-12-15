@@ -2,10 +2,12 @@
 /**
  * Runs research, writing and pictures for many leads as a series of small, fresh Claude Code sessions ("waves"), so no
  * conversation grows big (a step re-reads the whole conversation, so one long session costs far more than several
- * short ones). Each wave is a headless Sonnet session that does up to --wave leads and ends with one RESULT line.
+ * short ones). Each wave is a headless Sonnet session that does up to --wave leads (default 1: on 2026-12-15 a 3-lead
+ * wave of 20-to-30-seat proposals grew to 357K tokens of context and re-read it 173 times) and ends with one RESULT
+ * line.
  *
  *   node scripts/run-waves.mjs --offer <offer id> (--folder "<folder name or id>" | --group <group id>)
- *        [--fill <field key,field key>] [--leads 10] [--wave 3] [--parallel 1] [--model sonnet] [--effort medium]
+ *        [--fill <field key,field key>] [--leads 10] [--wave 1] [--parallel 3] [--model sonnet] [--effort medium]
  *        [--dry-run]
  *
  * --group claims only that lead group's leads (list_groups). A claimed lead carries its group's mode:
@@ -32,8 +34,8 @@ const { values: v } = parseArgs({
     group: { type: "string" },
     fill: { type: "string" },
     leads: { type: "string", default: "10" },
-    wave: { type: "string", default: "3" },
-    parallel: { type: "string", default: "1" },
+    wave: { type: "string", default: "1" },
+    parallel: { type: "string", default: "3" },
     model: { type: "string", default: "sonnet" },
     effort: { type: "string", default: "medium" },
     "dry-run": { type: "boolean" },
@@ -42,7 +44,7 @@ const { values: v } = parseArgs({
 const fillKeys = (v.fill ?? "").split(",").map((k) => k.trim()).filter(Boolean);
 if (!v.offer || (!v.folder && !v.group) || (v.fill !== undefined && (!v.group || fillKeys.length === 0))) {
   console.error('Usage: node scripts/run-waves.mjs --offer <offer id> (--folder "<folder>" | --group <group id>)' +
-    " [--fill <field key,field key>] [--leads 10] [--wave 3]\n--fill needs --group and at least one field key.");
+    " [--fill <field key,field key>] [--leads 10] [--wave 1]\n--fill needs --group and at least one field key.");
   process.exit(1);
 }
 const filling = fillKeys.length > 0;
@@ -83,7 +85,7 @@ const pictureTools = [
 const newMemoTools = ["save_memo", "save_lines"].map((t) => T + t);
 const allowed = [
   "Agent", "Read", "Glob", "Grep", "WebFetch", "Write(/.telltale/runs/**)", "Edit(/.telltale/runs/**)",
-  ...["telltale", "agent-result", "proposal-assemble", "usage-audit", "lead-file"]
+  ...["telltale", "agent-result", "proposal-assemble", "usage-audit", "lead-file", "wait-files", "research-save", "proposal-inputs"]
     .map((s) => `Bash(node scripts/${s}.mjs *)`),
   "Bash(node -e *)", "Bash(mkdir *)", "Bash(date *)", "Bash(ls *)",
   ...["list_offers", "list_folders", "list_groups", "list_fields", "get_lead", "list_leads", "list_unwritten",
@@ -98,7 +100,6 @@ const blocked = [
     "create_memo_from_template"].map((t) => T + t),
   ...["verify_emails", "verify_emails_from_csv", "start_email_validation", "export_contacts", "export_companies",
     "create_topup_link", "configure_auto_topup"].map((t) => G + t),
-  "mcp__claude-in-chrome__*",
   ...(filling ? [...researchTools, ...pictureTools, ...newMemoTools] : []),
 ];
 
@@ -113,12 +114,16 @@ const where = v.group
 const common = [
   `Never push, never remove a person, never start a GetLeads pull, never change a folder's groups or a group's`,
   `campaigns, never spend wallet cash: report those instead.`,
-  `Run folder: ${runDir}/wave-<n>/ (one subfolder per lead). Start helpers in the foreground (several in one message`,
-  `for parallel work), never in the background, and give each an output file path.`,
+  `Never open, read or review a generated picture (upload it as made), and tell every picture helper the same.`,
+  `Run folder: ${runDir}/wave-<n>/ (one subfolder per lead). Give each helper an output file path and start a batch`,
+  `in one message. Helpers run in the background: right after starting a batch, run node scripts/wait-files.mjs with`,
+  `every output path of the batch (Bash timeout 600000) and do nothing else until it returns. Do not reply to a`,
+  `helper's finish notice on its own; wait for the batch. On a timeout, run it again with the missing files.`,
 ];
 
 function wavePrompt(n, count, skip) {
-  const head = `You are wave ${n} of an automatic run started by the operator, with no person watching: never ask a question.`;
+  const head = `You are wave ${n} of an automatic run started by the operator, with no person watching: never ask a question.` +
+    `\nRead AGENTS.md and MEMORY.md in full first (CLAUDE.md says why).`;
   const tail = (result) => [...common.map((l) => l.replace("<n>", String(n))), `End your final message with exactly one line:`, result];
   if (filling) {
     return [
@@ -137,7 +142,7 @@ function wavePrompt(n, count, skip) {
   }
   return [
     head,
-    `Task: research ${count} leads that pass the checks from ${where}, then write them and make the pictures of the memo`,
+    `Task: research ${count} leads (each with an email, a LinkedIn URL and at least one fact) from ${where}, then write them and make the pictures of the memo`,
     `leads, following CLAUDE.md and the /research, /write and /images skills (with their "keep it cheap" rules). Each`,
     `claimed lead carries its group's mode. memo: the full memo and its pictures, as the skills say. no_memo: research`,
     `the lead's own facts (and one target only when claim_leads says needs_targets), then write only its lines and save`,
@@ -145,7 +150,7 @@ function wavePrompt(n, count, skip) {
     `writing and pictures for this run.`,
     `A lead with no email found is marked no detail ("no email found") and listed in the result; do not remove it.`,
     ...tail(
-      `RESULT {"done":[{"name":"","company":"","mode":"memo","seats":0,"page_url":"","doc_url":"","lines":{},"fit":""}],"skipped":[{"name":"","reason":""}],"held":[{"name":"","reason":""}],"no_more_leads":false}` +
+      `RESULT {"done":[{"name":"","company":"","mode":"memo","seats":0,"page_url":"","doc_url":"","lines":{}}],"skipped":[{"name":"","reason":""}],"held":[{"name":"","reason":""}],"no_more_leads":false}` +
         `\n(For a no_memo lead: mode "no_memo", seats 0, page_url and doc_url "", lines = the saved lines by field key.)`,
     ),
   ].join("\n");
@@ -198,12 +203,19 @@ const what = (x) => {
   if (x.mode === "no_memo") return `${x.name} (lines: ${Object.keys(x.lines ?? {}).join(", ") || "none"})`;
   return `${x.name} (${x.seats} seats)`;
 };
+// Waves run --parallel at a time. A wave whose people were all skipped or held (no email, no LinkedIn URL, not even a
+// company fact, GetLeads down) does not end the run: the next wave claims the next person. The run stops when the
+// folder runs out, a wave breaks (no RESULT line), or 5 waves in a row produce nothing.
+let inFlight = 0;
+let emptyInARow = 0;
 async function worker() {
-  while (!stop && done < target) {
-    const count = Math.min(size, target - done);
+  while (!stop && done + inFlight < target) {
+    const count = Math.min(size, target - done - inFlight);
     if (count <= 0) break;
     const k = ++n;
+    inFlight += count;
     const r = await runWave(k, count, [...skip]);
+    inFlight -= count;
     all.push(r);
     if (r.dry) {
       console.log(`wave ${k}: dry run, ${r.args.length} args`);
@@ -216,7 +228,12 @@ async function worker() {
     const names = d.map(what).join(", ") || "none";
     console.log(`wave ${k}: ${d.length} done [${names}], ${r.result?.skipped?.length ?? "?"} skipped, ${r.result?.held?.length ?? 0} held` +
       `${r.cost_usd != null ? `, $${r.cost_usd.toFixed(2)} equiv` : ""}${r.result ? "" : ` (no RESULT line, exit ${r.code}: see wave-${k}.json)`}`);
-    if (!r.result || r.result.no_more_leads || d.length === 0) stop = true;
+    emptyInARow = d.length ? 0 : emptyInARow + 1;
+    if (!r.result || r.result.no_more_leads) stop = true;
+    else if (!stop && d.length === 0 && (filling || emptyInARow >= 5)) {
+      stop = true;
+      if (!filling) console.log(`stopping: ${emptyInARow} waves in a row finished nobody (see their skipped and held reasons)`);
+    }
   }
 }
 await Promise.all(Array.from({ length: width }, worker));

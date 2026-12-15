@@ -46,10 +46,10 @@ each push. `/research`, `/write`, `/images`, `/run` and `/push` take an optional
 
 | Step | Skill | Notes |
 | --- | --- | --- |
-| Source | [/source](.claude/skills/source/SKILL.md) | the offer's brief in `offers/`, Telltale `sourcing_filters` and `count_leads` |
+| Source | [/source](.claude/skills/source/SKILL.md) | Telltale `sourcing_filters` and `count_leads` |
 | Ingest | [/ingest](.claude/skills/ingest/SKILL.md) | nothing in the vault |
-| Research | [/research](.claude/skills/research/SKILL.md) | the offer's brief ("Who reads the memo") |
-| Write | [/write](.claude/skills/write/SKILL.md) | the offer's brief, [Memo voice](rules/memo-voice.md), and [Reader memo](rules/reader-memo.md) + [The seat](rules/seat.md), or [Proposal voice](rules/proposal-voice.md) + [Proposal parts](rules/proposal-parts.md) + [Proposal seat](rules/proposal-seat.md) |
+| Research | [/research](.claude/skills/research/SKILL.md) | nothing in the vault |
+| Write | [/write](.claude/skills/write/SKILL.md) | [Memo voice](rules/memo-voice.md), and [Reader memo](rules/reader-memo.md) + [The seat](rules/seat.md), or [Proposal voice](rules/proposal-voice.md) + [Proposal parts](rules/proposal-parts.md) + [Proposal seat](rules/proposal-seat.md) |
 | Images | [/images](.claude/skills/images/SKILL.md) | [Image generator](rules/image-generator.md), [Gift images](rules/gift-images.md), [Seat object image](rules/seat-object-image.md), [Card image](rules/card-image.md) |
 | Revise | [/revise](.claude/skills/revise/SKILL.md) | as Write |
 | Push | [/push](.claude/skills/push/SKILL.md) | nothing in the vault |
@@ -57,10 +57,9 @@ each push. `/research`, `/write`, `/images`, `/run` and `/push` take an optional
 ## Stop conditions
 
 - A Telltale tool is missing or fails: say which and stop.
-- The offer has no brief in `offers/`.
 - Pushing without the operator's yes to the preview: never.
 
 A lead needs both an email and a LinkedIn URL: with no email to be found it is not researched or written, and is
-removed after the operator's yes. A poor fit is not a stop (see [CLAUDE.md](CLAUDE.md)).
+removed after the operator's yes. No lead is screened by fit: everyone in the folder gets a memo.
 
 Index: [home.md](home.md)

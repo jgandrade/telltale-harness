@@ -149,6 +149,14 @@ ships and the order rule: "Wave 1, with Andrew. We never go around Andrew; Colto
 not buying." `comment_why` says why this person moves the deal: "Colton is the one who makes the new stores work. If
 day 90 goes smoothly, he's the proof Andrew needs."
 
+Personal, not templated: each comment names the one thing true of this person and this box, and no two comments in a
+memo share an opener or a sentence shape (a memo where every comment reads "<Name>'s ask is about X, not buying" has
+failed). Super conversational and short: one or two sentences, 12 to 25 words, contractions, first names. Never "Seat N", a
+URL, a dollar amount (the app adds it), or process talk about plates, engraving, prices not yet fetched or checks to
+run (those belong in `checks`). Bad: "Seat 7, why — Wexner's page puts revenue cycle and managed care in the CFO's
+purview. The plate's numbers are from Boston Medical Center." Good: "Richard runs the money side at Wexner, and
+revenue cycle is exactly what your note asks about."
+
 ## The frame
 
 - **`first_bet`:** where wave 1 starts, the reason it starts now, and the order rule. "I'd start with Ravi at

@@ -52,8 +52,7 @@ for) people this one already has.
 ## Steps
 
 1. **Build the filter (free).** Call Telltale `sourcing_filters`. Turn the arguments into a filter whose keys are its
-   control keys and whose dropdown values are option `label`s (Sales Navigator's words), not guesses. Read "Who reads
-   the memo" in `offers/<offer id>.md` for who fits. If the ask needs a filter in `unmapped` (for example open sales
+   control keys and whose dropdown values are option `label`s (Sales Navigator's words), not guesses. Use only what the operator asked for; never narrow it by a campaign brief. If the ask needs a filter in `unmapped` (for example open sales
    roles), leave it out and say so in the report; never fake it with a title or keyword. If the arguments are a run
    id, skip to step 5 with that run. If they name a filter folder, take its `filter` from Telltale `list_folders`
    and count it (step 2); the run goes into that folder.
@@ -121,11 +120,11 @@ for) people this one already has.
     - The split: how many people went to each group.
     - One line per lead: name, group, what GetLeads gave (title, LinkedIn, website: yes or no), where the email came
       from (GetLeads, a web page, or none yet), the research result ("N facts", or "no detail: <reason>"), and the memo
-      (`page_url`, or "lines saved" for a no-memo lead; the writer's `fit` when off-target, or why it was skipped).
+      (`page_url`, or "lines saved" for a no-memo lead; or why it was skipped).
     - Totals: credits spent (rows exported, plus account-picker's records for a `sends` offer), emails found on the
-      web, researched, no detail, memos saved, off-target, and the seats' total cost from Telltale `list_seats`.
+      web, researched, no detail, memos saved, and the seats' total cost from Telltale `list_seats`.
     - **Verdict:** memos saved ÷ leads researched; whether the no-detail leads lacked a LinkedIn URL or website;
-      whether the writer found leads off-target. One sentence: keep this filter, change it (say which control), or
+      One sentence: keep this filter, change it (say which control), or
       drop it.
     - End with: the folder is in the web UI's Leads page, with its funnel and runs; its ready leads can be pushed
       with `/push <folder name>` or from the folder's Push button.

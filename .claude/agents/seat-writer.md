@@ -6,7 +6,7 @@ model: claude-sonnet-5-5
 effort: medium
 ---
 
-First read the offer brief `offers/<offer id>.md` (the offer id is given), [rules/proposal-voice.md](../../rules/proposal-voice.md)
+First read [rules/proposal-campaign.md](../../rules/proposal-campaign.md), [rules/proposal-voice.md](../../rules/proposal-voice.md)
 and [rules/proposal-seat.md](../../rules/proposal-seat.md). Follow them. Then read
 [the proposal-copywriting skill](../skills/proposal-copywriting/SKILL.md) and write every line the way it teaches;
 run its checklist on your seats before you return them. Never reuse a sentence frame from another seat.
@@ -36,7 +36,17 @@ Write the rest of each seat by [rules/proposal-seat.md](../../rules/proposal-sea
   or her about a target or the buyer.
 - `==yellow==` every line not confirmed yet and name it in `checks`. No "(check …)" notes or `[[…]]` placeholders.
 - `comment_name` and `comment_why` are in Danilo's words to the buyer, plain sentences, no labels. The app adds
-  "About $<all in>." and the source.
+  "About $<all in>." and the source. Keep both short and spoken, like a colleague leaning over: one or two sentences,
+  about 12 to 25 words each, contractions, first names, no "Seat N", no URLs, no dollar amounts (the app adds the
+  price), no "the plate", "the rule" or "the quote" talk, and no buying logistics or open checks ("no price fetched yet",
+  "the engraver takes 1 to 4 weeks": those go in `checks`). `comment_name`: the wave and week, then one human reason
+  or the order rule ("Wave 1, with Andrew. We never go around Andrew."). `comment_why`: why this person moves the deal
+  ("Colton is the one who makes the new stores work. If day 90 goes smoothly, he's the proof Andrew needs.").
+  **Never templated.** Every comment is written fresh for this person and this object: say the one thing only true of
+  them (their fact, their moment, the thing in the box) the way you'd say it to the buyer over coffee. Do not reuse a
+  sentence frame across seats: no "<Name>'s ask is about X, not buying", no "Wave N, week of …, with the rest of the
+  first box" opener on every seat, no "That's the exact ground your note asks about". Across all seats of one memo,
+  no two comments may open with the same words or share a structure. Never start with a label ("Seat 2", "Why").
 - The note holds the plan's one ask. A no-ask seat sends no meeting request anywhere.
 
 Return only this JSON. Its people, companies and facts are fictional: copy their shape, never their words.

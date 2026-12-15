@@ -1,7 +1,7 @@
 # Telltale harness
 
 Everything Claude Code needs to run Telltale's memo pipeline on your own machine: the commands, the agents, the
-rules for memos, proposals and pictures, and the campaign briefs. There is no app code here: Telltale runs at
+rules for memos, proposals and pictures. There is no app code here: Telltale runs at
 **https://telltale-web.vercel.app** (web UI and MCP server), and Claude reaches it through claude.ai connectors.
 
 **New machine?** Read [SETUP.md](SETUP.md), or open this folder in Claude Code and type `/setup`: Claude checks your
@@ -26,8 +26,8 @@ Google Doc in Danilo's voice, with pictures of each gift); ready leads pushed to
 - Ask anything: "how many memos are ready?", "show me Louis's proposal", "why was this lead held from pushing?".
 
 Proposals follow Danilo's v16 (`reference/danilo-v16-proposal.pdf`) through the `proposal-copywriting` skill. Every
-picture is made with BytePlus Seedream 5.0 flash ($0.018 each, no watermark) and checked before upload; handwritten cards are
-checked word by word.
+picture is made with BytePlus Seedream 5.0 flash ($0.018 each, no watermark) from a tested prompt and uploaded without
+being reviewed; look through a memo's page before sending it.
 
 ## How it is set up
 
@@ -36,12 +36,12 @@ checked word by word.
 | Commands | `.claude/skills/` (`/setup`, `/source`, `/ingest`, `/research`, `/write`, `/images`, `/revise`, `/run`, `/push`, `/import-template`) |
 | Agents | `.claude/agents/` (researcher, account-picker, memo-writer, seat-writer, object-sourcer, fact-checker), all on Claude Sonnet 5.5 |
 | Permissions and hooks | `.claude/settings.json`: anything that spends credits, sends or deletes asks first |
-| Rules and briefs | `rules/`, `offers/`, an Obsidian vault; start at `home.md` |
+| Rules | `rules/`, an Obsidian vault; start at `home.md` |
 | Decisions | `MEMORY.md` |
 | Scripts | `scripts/` (doctor, kb check, lead files, image upload, PDF text, page shots) |
 
 ## Changing the rules
 
-The rules and campaign briefs in `rules/` and `offers/` are notes. Ask Claude to change one ("make the memo voice
+The rules in `rules/` are notes. Ask Claude to change one ("make the memo voice
 shorter"), or edit it yourself, then run `node scripts/kb.ts check`. `home.md` is generated: run
 `node scripts/kb.ts index` after adding a note.

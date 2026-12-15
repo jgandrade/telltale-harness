@@ -38,8 +38,7 @@ each lead says its own mode.
    researched on its own facts alone.
 2. Research in waves of at most 5 leads. For each lead in a wave, start one `researcher` agent in the same
    message (so they run in parallel). Give it: `lead_id`, full name, company, website, city, icp, title, the LinkedIn URL
-   (as a pointer only), the claims in `known_facts` so it does not repeat them, and the "Who reads the memo"
-   paragraph of `offers/<offer id>.md`, and its `fields_to_fill`.
+   (as a pointer only), the claims in `known_facts` so it does not repeat them, and its `fields_to_fill`.
 3. Each researcher returns JSON `{ "lead_id", "facts": [...], "attributes": {...}, "no_detail_reason" }`. For each lead:
    - If `attributes` is not empty, call Telltale `set_lead_attributes` with `{ "lead_id", "attributes" }` (also for a
      lead with no detail). It fills only empty fields; a field nobody found stays empty, which is fine.
@@ -53,8 +52,8 @@ each lead says its own mode.
 ## No-memo leads (`mode` `no_memo`)
 
 A no-memo lead gets only its email lines, never a proposal, so it needs only its own facts: one true, sourced detail
-the lines can rest on. Research it as steps 2 and 3 say (the same email check, title screen and 8-search gate as
-the proposal section below, when the campaign is a proposal campaign), with no `account-picker` and no targets.
+the lines can rest on. Research it as steps 2 and 3 say (the same email check and 8-search limit as the proposal
+section below; a lead with only a `company` fact goes on with it), with no `account-picker` and no targets.
 
 Only when its `needs_targets` is true (its group has a line that names one person, like a seat teaser):
 a. `researcher` on the lead as above; keep its facts and save its `attributes`.
@@ -102,7 +101,7 @@ save one the lookup did not return.
 
 If the offer's `memo_format` (from `list_offers`) is `sends`, each `memo` lead (its `needs_targets` true) needs the
 lead's own facts and 1 to 30 targets: the people at their accounts who get a seat on the proposal. A `no_memo` lead
-follows "No-memo leads" above instead (the title screen and the gate below still apply). Work in waves of at most 5 leads, and claim
+follows "No-memo leads" above instead (the 8-search limit below still applies). Work in waves of at most 5 leads, and claim
 each wave just before researching it (`claim_leads` with `limit` 5, or the wave's `lead_ids`), since a lead takes
 longer.
 
@@ -110,20 +109,22 @@ longer.
 `account-picker` a budget of 300 records per lead, whatever the offer's `target_credits_per_lead` says (0 there
 still means web only), and do not ask. Wallet cash (`verify_emails`) is separate and still gets a quote and a yes.
 
-**Seats.** Aim for 20 to 30 per proposal. No set number of accounts and no cap per account: the picker takes every
+**Seats.** The minimum is 29 per proposal, the cap 30 (the picker aims for about 40 candidates so losses still leave
+29; if it returns under 29, send it back once with the accounts already tried, to find more). No set number of accounts and no cap per account: the picker takes every
 account that fits and every person there who matters to the sale, up to the app's 30 seats (the best 30 when more
-qualify). Under 20, it keeps looking before it stops. A proposal that still ends under 20 is not refused: report the
-lead with its seat count and why, and never pad it with people who do not fit. A person with nothing
+qualify). Under 29, it keeps looking before it stops. A proposal that still ends under 29 is not refused: report the
+lead with its seat count and why, and never pad it with people who do not belong on it. A person with nothing
 personal online keeps their seat on their account's news plus their confirmed role (a `company` fact).
 
-**Screen first, cheaply.** "Research N leads" means N leads that pass: keep claiming waves until N pass or the
-folder runs out (say so). Before anything else, skip without research a lead whose title is not a sales or revenue
-buyer (VP/SVP/Head of Sales, CRO, sales director, a founder or CEO selling B2B): `mark_no_detail` "not a sales
-buyer". The researcher in step (a) is the gate: tell it to look at the company's own site (team, news, blog), press releases,
-podcasts and conference pages first, and to stop after 8 searches when no public non-LinkedIn page
-ties the person to the company now; such a lead gets `mark_no_detail` with the reason, and **no account-picker runs
-for it**. Company size is never a reason to skip a lead: the folder's filter already chose the sizes the operator
-wants (it may include 51-200 on purpose). Run (b) only after (a) passed.
+**Every lead goes on, cheaply.** "Research N leads" means N leads with an email, a LinkedIn URL and at least one
+fact: keep claiming waves until N are researched or the folder runs out (say so). Never skip a lead for its title, company size or industry: the folder is what the operator chose, and every lead in
+it gets a memo. Every lead here already has a company email and a LinkedIn URL, and that is enough to know who they are and where they work:
+no public page naming the person is **never** a reason to skip them. Tell the researcher (a) to look at the company's own
+site (team, news, blog), press releases, podcasts and conference pages first, and to stop after 8 searches. If it finds
+nothing personal, it returns a `company` fact (the company's own news or what it sells, with its page and quote) and
+the lead goes on with that and their confirmed role, exactly like a seat with nothing personal. Only a lead with not
+even a company-level fact is `mark_no_detail`, and then only after the 8 searches. Company size, title and industry are
+never a reason to skip a lead. Run (b) for every lead that has at least a company fact.
 
 For each lead in the wave:
 
@@ -142,9 +143,16 @@ d. Drop a target left with no fact, or whose only fact is their title (an accoun
 e. With at least one target that has a fact: call Telltale `save_research` with `{ "lead_id", "targets", "facts" }`
    (targets in positions 1 to N in the picker's order, each with `name`, `title`, `company`, `company_domain`,
    `linkedin_url`, `why`, `source_url` and `facts`; `facts` the lead's own), which saves both and marks it
-   researched. A fact's `kind` is one of `role`, `company`, `achievement`, `content`, `other`. From a script, use
-   `node scripts/telltale.mjs save_research --args <file.json>` so the payload never passes through the conversation. If the lead itself has no fact, or no target has one, call Telltale `mark_no_detail` with what
-   is missing ("no target with a true detail: …").
+   researched. A fact's `kind` is one of `role`, `company`, `achievement`, `content`, `other`. **By script, never by
+   hand:** give the helpers these output paths in the lead's run folder: `researcher.json` (a), `targets.json` (b),
+   `target-<position>.json` (c, the picker's position). Then `node scripts/research-save.mjs <lead folder> --send`
+   does (d) and (e) in one step: it merges each target's facts, drops the targets (d) drops, saves, and prints one
+   line (kept, dropped, GetLeads records, the picker's shortfall). Do not read those files yourself. **Exit 3 means
+   GetLeads did not answer the account-picker: hold the lead.** Save nothing, write nothing, and report it as held
+   ("GetLeads was down"); it goes back to new by itself after 30 minutes. Check GetLeads (`getleads_health`) before
+   the next lead, and stop the run while it fails. Exit 2 means the
+   lead itself has no fact, or no target has one: call Telltale `mark_no_detail` with what is missing ("no target
+   with a true detail: …").
 
 Research agents never fetch linkedin.com; a `linkedin_url` is kept only for `/images`, which captures the profile in
 the operator's own browser.

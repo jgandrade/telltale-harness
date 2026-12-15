@@ -1,5 +1,7 @@
-@AGENTS.md
-@MEMORY.md
+**First, in a main session: read [AGENTS.md](AGENTS.md) and [MEMORY.md](MEMORY.md) in full before any other work.**
+They are not loaded on their own, so the helpers (researcher, fact-checker and the rest) start without them: every
+helper loads this file, and the two notes cost about 9K tokens on each of a helper's steps. A helper does not read
+them.
 
 This folder is the **Telltale harness**: the skills, agents and rules for running Telltale's memo pipeline from
 Claude Code. It holds no app code. Telltale itself runs at https://telltale-web.vercel.app and is reached only
@@ -52,26 +54,33 @@ to them.
 - Use `/setup` (check the machine and connectors), `/source` (GetLeads), `/ingest`, `/research`, `/write`, `/images`, `/revise`, `/run`, `/push`,
   `/import-template`. Push only after the user says yes to the preview.
 - Reach pipeline data only through the Telltale tools (offers via `list_offers`), never a database.
-- Pipeline runs never edit the harness (`.claude/`, the vault notes in `rules/` and `offers/`, the root notes,
+- Pipeline runs never edit the harness (`.claude/`, the vault notes in `rules/`, the root notes,
   `AGENTS.md`, `CLAUDE.md`); change it only when the user asks to update the harness. The one exception is
   `MEMORY.md`: add a row when the user tells you a decision or a durable fact. The operator's one-time choices live in
   `.telltale/` (not shared).
 
-**More than 3 leads: run them in waves, never in this conversation.** When the operator asks to research or write
-more than 3 leads ("research 10 leads and create memos"), settle the campaign and folder, say in one sentence what
+**Research and writing always run in waves, one person per wave, never in this conversation**, whatever the number
+(even 1: a conversation that screens, researches and writes 2 people was at 130K tokens of context before the seats
+were researched). When the operator asks to research or write leads ("research 10 leads and create memos", "write
+memos for 2 more"), settle the campaign and folder, say in one sentence what
 will happen, and run `node scripts/run-waves.mjs --offer <offer id> --folder "<folder name>" --leads <n>` in the
 background (`run_in_background`); add `--group <group id>` for one group of the folder (memo or no memo), or
 `--group <group id> --fill <field keys>` to write a line added later for the people who lack it, from what was
-already found. It runs fresh Sonnet sessions of 3 leads each, one after another, with no push,
+already found. It runs a fresh Sonnet session per lead, 3 at a time (`--parallel`), with no push,
 no removal, no GetLeads pull and no wallet spend; each wave ends with one RESULT line. Relay each wave's line as it
 finishes, and at the end report one line per memo (name, seats, page; or the lines saved for a no-memo person) and
-the skipped and held leads. Then run the usage report for the run's time window.
+the skipped and held leads. Then run the usage report for the run's time window. Each wave session takes its memo's LinkedIn captures in the
+operator's Chrome during its pictures step, without asking.
 
 **Running the pipeline (research, write, images, run): keep it cheap.** Never wrap a lead or a stage in a
 general-purpose helper; start the harness's named helpers directly, each with an output file in the run folder
-`.telltale/runs/<date>-<name>/<lead>/`, so it saves there and replies in one line. Call Telltale with
+`.telltale/runs/<date>-<name>/<lead>/`, so it saves there and replies in one line. Helpers run in the background and
+each one's finish notice wakes the conversation: after starting a batch, run
+`node scripts/wait-files.mjs <every output file of the batch>` (Bash timeout 600000) and wait for it, not for the
+notices one by one. Call Telltale with
 `node scripts/telltale.mjs <tool> --args <file> --out <file>` (keys loaded per command from the Windows user
-environment, never printed). Never paste pages, payloads or full tool replies into the conversation. Save the start
+environment, never printed). Never paste pages, payloads or full tool replies into the conversation. Never open or
+review a generated picture, and tell every picture helper the same; only the operator asking changes that. Save the start
 time first; end the report with `node scripts/usage-audit.mjs --window "run=<start>,"`. Why and how:
 [docs/plans/2026-12-15-token-efficiency.md](docs/plans/2026-12-15-token-efficiency.md).
 
@@ -83,7 +92,7 @@ time first; end the report with `node scripts/usage-audit.mjs --window "run=<sta
 A missing email or a weak website (none, or a hosting address like `*.vercel.app`): find it any way you judge best,
 as `/source` step 6 says. Import the person into the campaign's **Hand-picked** folder: Telltale `create_folder`
 with `kind: "hand_picked"` (and a new `idempotency_key`) returns it, and its id goes to `import_leads` as
-`folder_id`. **We keep only people with an email and a LinkedIn URL** (AGENTS.md). Look for the email before
-importing; if there is none to be found, or no LinkedIn profile, say so and do not import or write them. **A poor fit
-is not a stop:** when the operator names the person, write the memo and report the writer's `fit`. Stop also when you
+`folder_id`, then research and write them with one wave on that folder (`--leads 1`). **We keep only people with an
+email and a LinkedIn URL** (AGENTS.md). Look for the email before
+importing; if there is none to be found, or no LinkedIn profile, say so and do not import or write them. **There is no fit check:** write the memo whoever the person is. Stop only when you
 cannot tell which person they mean.

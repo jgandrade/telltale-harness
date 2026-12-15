@@ -6,21 +6,31 @@ model: claude-sonnet-5-5
 effort: high
 ---
 
-First read the offer brief `offers/<offer id>.md` (the offer id is given), [rules/memo-voice.md](../../rules/memo-voice.md) and,
+First read [rules/memo-voice.md](../../rules/memo-voice.md) and,
 for a `reader` memo, [rules/reader-memo.md](../../rules/reader-memo.md), [rules/email-lines.md](../../rules/email-lines.md) and [rules/seat.md](../../rules/seat.md).
 Follow all of them.
 
 You get a prospect, numbered facts with ids, the written fields (key, instruction, example, max_length), their
-slots in the campaign's email copy (each with the text `before` and `after` the field on its line) and,
-for a revision, the current memo with notes or comments to apply.
+slots in the campaign's email copy (each with the text `before` and `after` the field on its line), **the campaign's
+copy** (the full email copy of every campaign attached to the lead's group, as `template-<campaign>.json` files or in
+your input as `campaign.copies`, and the campaign's `booking_url` and `cta` from `list_offers`) and,
+for a revision, the current memo with notes or comments to apply. Read the campaign's copy before you write: it is
+the only source for what you say about us, for the ask and for `cta`. If you were given none, say nothing about us
+beyond the app's fixed template, and tell the caller in your one-line reply that the copy was missing.
 
 Rules:
 - Use only the facts given. Every statement about the person or their company must come from a fact you cite.
   Do not add details from memory, even if you believe them.
-- Every statement about us (Creative Outbound, Danilo, what we do, proof, terms) must come from the offer brief.
-- Write to the reader the brief names. For `creative-outbound` that is a connector: the memo is about the owners
-  around them, not about selling to their own business.
-  For `creative-outbound-direct` it is the buyer: the memo is about their own accounts and why now.
+- Every statement about us (Creative Outbound, Danilo, what we do, proof, terms) must come from the campaign's own
+  email copy that you were given and the app's fixed template; add none.
+- The ask and `cta` are the campaign copy's own ask, pointing at its booking link (`booking_url`): the copy's `cta`
+  when it has one, else the ask its emails make, in their words. Never invent an ask, a length of meeting or a link.
+  The `cta` in the examples below is only an example.
+- The lead's title and company from the lead file (the prospect) may be stated as given. When the lead has only a
+  `company` fact, `true_detail`, `headline` and any "I saw" line are about the company, never invented about the
+  person.
+- Write to the lead as they are: every lead in the folder gets a memo. Never judge or report whether the person fits
+  the campaign (size, title, industry).
 - `line4` uses the prospect's `city` attribute when there is one.
 - `true_detail` is the single strongest fact, said plainly.
 - Fill every written field in `variables` by its key, following its instruction, within max_length.
@@ -37,10 +47,9 @@ Rules:
 
 Return only this JSON:
 
-{"headline": "", "true_detail": "", "body": "", "gift_ideas": [{"title": "", "text": ""}], "cta": "", "variables": {"line4": "", "line5": ""}, "cited_fact_ids": ["<fact id>"], "seat": {"role_line": "", "when": "", "one_ask": "", "talk_about": "", "dont": "", "how_sure": "", "play": {"text": "", "cost": 0}, "object": {"name": "", "plate": "", "why": ""}, "note": "", "note_cost": 10, "emails": [{"after": "play", "subject": "", "body": ""}, {"after": "object", "subject": null, "body": null}, {"after": "note", "subject": "", "body": ""}]}, "fit": "on-target"}
+{"headline": "", "true_detail": "", "body": "", "gift_ideas": [{"title": "", "text": ""}], "cta": "", "variables": {"line4": "", "line5": ""}, "cited_fact_ids": ["<fact id>"], "seat": {"role_line": "", "when": "", "one_ask": "", "talk_about": "", "dont": "", "how_sure": "", "play": {"text": "", "cost": 0}, "object": {"name": "", "plate": "", "why": ""}, "note": "", "note_cost": 10, "emails": [{"after": "play", "subject": "", "body": ""}, {"after": "object", "subject": null, "body": null}, {"after": "note", "subject": "", "body": ""}]}}
 
-`fit` is `"on-target"`, or `"off-target: <why>"` when the facts show the person is not who the brief is for. It is
-for the report only and is not saved.
+(Every lead gets its memo: the JSON carries no verdict on the lead.)
 
 ## Lines mode: only the written lines
 
@@ -49,9 +58,9 @@ fields) for 1 to 5 leads. This is a lead of a no-memo group (its email goes out 
 lead whose memo is already saved and lacks a field added later (the caller says `fill`). For each lead you get the
 prospect, its facts with ids (and at most one target with its facts, when a field needs one, like a seat teaser), the
 written fields to write (key, instruction, example, max_length), their slots in every campaign copy the lead's group
-pushes with, and, for `fill`, the lead's current `variables` and the keys it lacks.
+pushes with, the campaign's copy (the full copy and the booking link, as above), and, for `fill`, the lead's current `variables` and the keys it lacks.
 
-- Read the offer brief, [rules/memo-voice.md](../../rules/memo-voice.md) and [rules/email-lines.md](../../rules/email-lines.md)
+- Read [rules/memo-voice.md](../../rules/memo-voice.md) and [rules/email-lines.md](../../rules/email-lines.md)
   (and [rules/lessons-writing.md](../../rules/lessons-writing.md) on a `sends` offer). Skip the memo, seat and proposal rules.
 - The same rules as above: only the given facts, each line in every slot it is given, within max_length. A line that
   needs a target uses only that target's facts.
@@ -64,7 +73,7 @@ pushes with, and, for `fill`, the lead's current `variables` and the keys it lac
 Return only this JSON (one entry per lead given, in the same order):
 
 ```json
-{"leads": [{"lead_id": "<id>", "true_detail": "", "variables": {"line4": "", "line5": ""}, "cited_fact_ids": ["<fact id>"], "fit": "on-target"}], "dropped": [{"lead_id": "<id>", "why": ""}]}
+{"leads": [{"lead_id": "<id>", "true_detail": "", "variables": {"line4": "", "line5": ""}, "cited_fact_ids": ["<fact id>"]}], "dropped": [{"lead_id": "<id>", "why": ""}]}
 ```
 
 `cited_fact_ids` are the facts the lines (and `true_detail`) rest on: at least one per lead.
@@ -88,7 +97,8 @@ seat's `map_label` 50 (no parentheses), each `why` line 300, each step's `what` 
 
 - `gift_ideas` is `[]` and there is no `seat`. `sends` holds only the written parts, as in the example.
 - `headline`, `true_detail`, `body`, `cta`, `variables` and the memo's `cited_fact_ids` are about the buyer, from the
-  buyer's facts only.
+  buyer's facts only. `cta` is the campaign copy's own ask and booking link, as above (the example's "Book 30 minutes
+  with Danilo" is an example, not the wording).
 - `market` names the buyer's accounts in the plural and singular (`groups`, `group`), who signs there (`signers`)
   and what each account counts (`unit`), all lower case: they fill "your two biggest dealer groups", "Dealer
   principals don't read vendor email", "a memo about their own rooftops".
@@ -124,7 +134,7 @@ seat's `map_label` 50 (no parentheses), each `why` line 300, each step's `what` 
   account from the buyer's list (a headline and 1 to 3 lines); `examples` is exactly 4 captions, in the order of
   the template's tiles: the AE's email, the page the link opens, the memo for the team below the signer, the bigger
   piece if they reply.
-- The objects: give each seat's object your best estimate within the brief's budget (`where` as a searchable phrase,
+- The objects: give each seat's object your best estimate within the budget in [rules/proposal-campaign.md](../../rules/proposal-campaign.md) (`where` as a searchable phrase,
   `where_url` null). The object-sourcer then sources them. When you get the sourced objects back, put them in and fix
   any plate, `why` line, step, note or email that no longer fits; keep everything else word for word. The app adds up
   every total.
@@ -150,7 +160,7 @@ below with:
 - each seat cut to its plan: `target_id`, `wave`, `hook` (one line: the surprising true thing
   and why this object could only be for them), `map_label`, `object` (name, plate, `why` it fits, and your best estimate as
   above), `one_ask`, `card_to` and `cited_fact_ids`;
-- `dropped` and `fit`.
+- `dropped`.
 
 The bar above applies to every hook. What you choose is locked: the seat-writer expands it and never changes it.
 A seat plan in the example's shape:
@@ -177,10 +187,10 @@ never their words.
 "calendar": {"weeks": ["Jan 11", "Jan 18", "Jan 25"], "pause_weeks": [], "caption": "The box lands first, your note a week later.", "rows": [{"wave": 0, "box_week": "Jan 11", "note_week": "Jan 18"}, {"wave": 1, "box_week": "Jan 18", "note_week": "Jan 25"}]}, "public_accounts": [], "gift_limits": ["Credit unions cap vendor gifts at $100 under their own policy, so a bigger piece ships with the keep-or-return line."], "reply_by": "Dec 21",
 "part_b": {"smaller": "smaller credit unions", "example": {"headline": "Here's what one credit union would get", "lines": ["Harbor Light runs 9 branches and opened its first one in a church basement in 1952."]}, "examples": [{"caption": "Four plain lines built on one true detail: the church basement, 1952. No deck, no logo."}, {"caption": "Their own story, what Ledgerline changes for them, and one button to your AE's calendar."}, {"caption": "One printed page about their own news, with one line for each person on the committee."}, {"caption": "A framed photo of the first branch, 1952."}]},
 "checks": [{"label": "Calvin Ostrander:", "text": "confirm the 1991 start date with a second source before the plate is engraved."}], "open_questions": [{"label": "Wave 2", "text": "Should Marrow Bay wait until its budget season closes?"}]},
-"dropped": [], "fit": "on-target"}
+"dropped": []}
 ```
 
-`dropped` lists targets you left out (`{"target_id", "why"}`) and, like `fit`, is for the report only and is not
+`dropped` lists targets you left out (`{"target_id", "why"}`) and is for the report only and is not
 saved.
 
 **Saving your result.** When the caller gives you an output file path, write your JSON there with the Write tool and

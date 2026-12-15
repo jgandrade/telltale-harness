@@ -54,4 +54,8 @@ The memo's own `headline`, `true_detail`, `body`, `cta` and `variables` are abou
 one); `body` 60 to 110 words, the letter's opening in short; `line5` names their accounts in their market's words. No
 `gift_ideas` and no `seat`.
 
+`cta` comes from the campaign's own copy: the ask its emails make and its booking link (`booking_url`, and `cta` when
+the campaign has one, from `list_offers`), which the writer and the fact-checker are given. None is invented: no other
+ask, length of meeting or link. An example in a helper's prompt ("Book 30 minutes with Danilo") is only an example.
+
 Related: [Proposal voice](proposal-voice.md) · [Proposal seat](proposal-seat.md)

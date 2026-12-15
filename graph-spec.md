@@ -24,7 +24,6 @@ it is written. A note that breaks this spec is invalid, not almost done.
 | [MEMORY.md](MEMORY.md) | Decisions and durable facts, each with a status and a source | Claude, when the user decides something |
 | [pipeline.md](pipeline.md) | How a batch of leads goes from GetLeads to Instantly | the user, or Claude when asked |
 | `rules/` | How memos and images are written: one rule per note | the user, or Claude when asked |
-| `offers/` | One brief per offer: who reads its memos, what we may say, the ask | the user, or Claude when asked |
 | `_templates/` | Obsidian templates for new notes (not validated) | the user |
 | `docs/specs/`, `docs/plans/` | Design specs and build plans (not notes) | builders |
 | `.claude/` | Skills and agents (hidden from Obsidian) | the user, or Claude when asked |
@@ -34,7 +33,7 @@ tells Claude a decision or a durable fact.
 
 ## Note types
 
-Every `.md` file in `rules/` and `offers/`, and the root notes `home.md`, `graph-spec.md` and `pipeline.md`, starts
+Every `.md` file in `rules/`, and the root notes `home.md`, `graph-spec.md` and `pipeline.md`, starts
 with frontmatter. Required for all: `id`, `type`, `status`, `summary` (one line, at most 120 characters), `tags` (an
 inline list) and `updated` (YYYY-MM-DD, or `generated` on a map). `id` equals the file name without `.md` and is
 unique in the vault.
@@ -43,7 +42,6 @@ unique in the vault.
 | --- | --- | --- | --- |
 | `rule` | `rules/`, root | settled, open | |
 | `procedure` | root | settled, open | |
-| `offer` | `offers/` | live, draft | `memo_format`: `reader` or `sends`; the id is the Telltale offer id |
 | `map` | root | living | |
 
 `open` means the note still waits on something (for example Danilo's real memos); say what in the note.

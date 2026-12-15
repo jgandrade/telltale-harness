@@ -69,9 +69,8 @@ Reach Telltale's data only through the Telltale tools, and Instantly's only thro
    any problems left (pushing this group to this campaign stays blocked while any remain). Show each written field's
    slots so the user sees where line4/line5 land; a written field with no slots is not in this copy (it is written
    but not sent with this campaign).
-7. **A new campaign** also needs its brief in `offers/<id>.md` before `/write` can write memos for it (who reads
-   the memo, what we do, proof, the ask). Say so; the brief is a vault note, so write it only when the user asks.
-   `/source` needs no plan: it builds its filter in Telltale.
+7. **A new campaign** needs no brief: `/write` works from the campaign's setup in Telltale. `/source` needs no plan:
+   it builds its filter in Telltale.
 8. **Leads already written.** Lines saved before this copy was attached were not checked against it. If the group
    already has written leads (its `ready` count in `list_groups`), say so and offer `/revise` for any whose lines do
    not fit the new slots. A new written field is missing on them: offer to write just that line from what was already

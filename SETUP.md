@@ -19,7 +19,7 @@ this folder holds only the instructions, agents and scripts Claude uses to drive
 | defuddle CLI | reading web pages as clean text in research | yes |
 | Python 3.12+ and uv | reading PDFs (`scripts/pdf-text.py`) | yes for PDFs |
 | Playwright + Chromium | full-page screenshots of memo pages (`scripts/page-shot.mjs`) | optional |
-| Obsidian | reading the rules and briefs as a vault | optional |
+| Obsidian | reading the rules as a vault | optional |
 | `TELLTALE_MCP_TOKEN` in your shell | uploading image files from disk | optional |
 
 ## 1. Claude Code
@@ -99,7 +99,7 @@ files; change rules there or ask Claude here ("update the harness"), then commit
 - `.claude/skills/`: the commands (`/setup`, `/source`, `/ingest`, `/research`, `/write`, `/images`, `/revise`,
   `/run`, `/push`, `/import-template`) and `proposal-copywriting`, the craft every proposal line follows.
 - `.claude/agents/`: researcher, account-picker, memo-writer, seat-writer, object-sourcer, fact-checker.
-- `rules/`, `offers/`: the vault notes (one rule per note; one brief per campaign). Start at `home.md`.
+- `rules/`: the vault notes (one rule per note). Start at `home.md`.
 - `reference/danilo-v16-proposal.pdf`: Danilo's v16 proposal, the model every proposal follows.
 - `MEMORY.md`: what was decided, with status and source.
 - `inbox/`: lead files and pictures to upload (never committed).

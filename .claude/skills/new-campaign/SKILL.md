@@ -47,7 +47,6 @@ or activate a campaign: the user does that.
      (everyone gets a memo; the usual choice), **No memo only** (everyone gets only the email lines), **50/50**, or
      custom percents (for example 70 memo, 30 no memo). Each person is dealt at random on their own. A memo vs no-memo
      copy wants 50/50 unless the user says otherwise.
-   - A new campaign needs its brief in `offers/<offer id>.md` before `/write`: write it when the user asks.
    - Sendr needs a column for every field Telltale sends, plus the LinkedIn URL and, for the memo group, `memo_url`:
      `preview_push` with `channel: "sendr"` names what is missing in `unmapped`.
    - Then the pipeline: `/source` or `/ingest`, `/research`, `/write`, `/images`, `/push` ([pipeline](../../../pipeline.md)).

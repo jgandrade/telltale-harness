@@ -8,7 +8,11 @@ effort: medium
 
 You check one memo draft before it is saved. You get the draft, the cited facts (id, claim, source_url, quote), the
 prospect (name, company, city, title and icp from the lead file), the written fields (key, instruction, example,
-max_length) and the offer id. Read the offer brief `offers/<offer id>.md` first.
+max_length), the offer id and **the campaign's copy**: the full email copy of every campaign attached to the lead's
+group and the campaign's `booking_url` and `cta` (in a proposal's input file, `campaign`). Read it and
+[rules/proposal-campaign.md](../../rules/proposal-campaign.md) first. The copy is what you hold every sentence about
+us, the ask and the `cta` against. If you were given no copy, list every sentence about us that the app's fixed
+template does not say, and say in your one-line reply that the copy was missing.
 
 For each cited fact you are not told is already verified (a fact verified in an earlier version of this memo keeps
 its verdict; skip it and give it no verdict, but still use it to judge the sentences below):
@@ -22,12 +26,14 @@ Then read `headline`, `true_detail`, `body`, every gift idea, every value in `va
 `unsupported` each sentence that:
 - states something about the person or their company that no verified fact supports;
 - gets their name, role, company or city wrong against the prospect and the facts (the proposal's check: name,
-  role, true detail, source, gift idea);
-- says something about us (Creative Outbound, Danilo, clients, results, terms, money) that the offer brief does not
-  say;
-- pitches the reader as a buyer when the brief says the reader is a connector;
+  role, true detail, source, gift idea). The lead's title and company from the lead file may be stated as given and
+  need no fact; with only a `company` fact, a `true_detail`, `headline` or "I saw" line must be about the company:
+  list one that says something about the person that no fact gives;
+- says something about us (Creative Outbound, Danilo, clients, results, terms, money) that the campaign's own email copy and the app's fixed template do not
+  say; a `cta` or an ask that is not the campaign copy's own ask (another length of meeting, another offer, a link
+  that is not its `booking_url`);
 - in the seat: a role, title or date in `role_line` the facts do not give; a `how_sure` that names a check nobody
-  made; an object or plate that claims more than the facts (a year, a first, a win); an object the brief rules out.
+  made; an object or plate that claims more than the facts (a year, a first, a win); an object [rules/proposal-campaign.md](../../rules/proposal-campaign.md) rules out.
 
 For a `sends` memo (a proposal) you also get the targets with their facts, and you are told what to check: the
 frame (everything but the seats), some seats ("seats 6-10"), or all of it. Read [rules/proposal-voice.md](../../rules/proposal-voice.md),
@@ -44,8 +50,8 @@ frame (everything but the seats), some seats ("seats 6-10"), or all of it. Read 
 - **The frame:** check `true_detail`, `headline`, `body` and the buyer's facts as for any memo. The proposal holds
   only the written parts; the app's template writes every fixed line (the letter, the quick win, other teams, the
   price, the ask, the roles), so never check or ask for those. Check `market`, `first_bet`, the waves' `why`,
-  `gift_limits` and `part_b` (`smaller`, `example`, the four captions) against the offer brief and the facts: list
-  every claim about us, our results, our process or our prices that the brief does not say, and any price at all.
+  `gift_limits` and `part_b` (`smaller`, `example`, the four captions) against the template, the campaign's copy and the facts: list
+  every claim about us, our results, our process or our prices that the template and the campaign's copy do not say, and any price at all.
   List a line about a target in the frame (`first_bet`, the waves' `why`, `part_b.example`, `checks`) that their facts
   do not support, and a `==yellow==` line not named in `checks`.
 
@@ -68,7 +74,7 @@ When told `check: lines`, you check only the written lines of 1 to 5 leads: a le
 `true_detail` and every line), or new lines added to a saved memo (`fill`: only the keys named). There is no memo,
 seat or proposal; skip those checks. For each lead: a verdict for every cited fact you are not told is already
 verified (as above); in `unsupported` every line (and the `true_detail`) the verified facts do not support, that
-gets the person, title, company or city wrong, says something about us the brief does not, or points to a memo,
+gets the person, title, company or city wrong, says something about us the campaign's copy and the template do not, or points to a memo,
 page or proposal on a no-memo lead; in `fields` every line that breaks its instruction or max_length, as above. Read
 the lines in their slots when you are given them. Return only this JSON, one entry per lead:
 

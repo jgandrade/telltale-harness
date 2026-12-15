@@ -20,6 +20,11 @@ Pass its id as `folder_id` to every tool below that takes one, so only that fold
 `page_url` null in `get_memo`). Skip any such memo wherever it shows up, and never ask about pictures for a folder or
 group that is no-memo only.
 
+**Never open a generated picture.** No session or helper reads, views or reviews a picture it made (no Read on the
+image file), for any slot or generator: the prompts are tested, and every opened picture is re-read on every later
+step. Upload it as made. Say this in every picture helper's task. A picture is looked at or remade only when the
+operator asks. (The check of a LinkedIn capture, step 4e below, is not a generated picture and stays.)
+
 1. Call Telltale `connection_status`. If `images` is false, say image storage is not set up (S3 and
    CloudFront settings) and stop.
 2. Read [rules/image-generator.md](../../../rules/image-generator.md), [rules/gift-images.md](../../../rules/gift-images.md),
@@ -86,9 +91,10 @@ operator snips the card instead (step 4g).
    Telltale `list_memos`, up to the count), call Telltale `get_memo`. Seat n of `version.sends.seats` is
    target `target_id`; keep the seats whose target has a `linkedin_url` and whose slot 100 + n has no image yet (get_memo `images`). If
    none, skip this section.
-2. **Ask once.** "Capture <n> LinkedIn profiles in your Chrome? I open each one and save only its top card, without
-   your own profile, the top bar or the side column." A no skips this section. If the Claude in Chrome tools are not available, say so
-   and skip it.
+2. **Always, without asking.** The operator's standing yes covers every proposal memo's captures: say in one line
+   "Capturing <n> LinkedIn profiles in your Chrome (top card only)" and go on. Only the operator saying not to skips
+   this section. If the Claude in Chrome tools are not available, say so and skip it. This runs inside the same session
+   as the pictures, including in a wave (each session opens its own tab and works only in it), never as a later step.
 3. **Start.** Load the tools in one ToolSearch call:
    `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__tabs_close_mcp`.
    Call `tabs_context_mcp`, then open one new tab with `tabs_create_mcp` and work only in it. Make the folder

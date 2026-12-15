@@ -18,11 +18,15 @@ or type `/setup`.
 | `node scripts/doctor.mjs` | check the machine for everything the harness needs (SETUP.md) |
 | `uv run --with pypdf python scripts/pdf-text.py <file.pdf> [--links]` | a PDF's text and links, page by page |
 | `node scripts/page-shot.mjs <url> [out.png] [--mobile]` | full-page screenshot of a memo page (Playwright) |
-| `node scripts/run-waves.mjs --offer <id> --folder "<name>" --leads <n>` | research, write and pictures for many leads in fresh Sonnet sessions of 3 (no push, no removal); `--group <id>` for one lead group (a no-memo group gets research and `save_lines` only, no proposal or pictures) |
+| `node scripts/run-waves.mjs --offer <id> --folder "<name>" --leads <n>` | research, write and pictures for many leads in a fresh Sonnet session per lead, 3 at a time (no push, no removal; a lead that is skipped or held (no email, no LinkedIn URL, no fact at all) does not end the run); `--group <id>` for one lead group (a no-memo group gets research and `save_lines` only, no proposal or pictures) |
 | `node scripts/run-waves.mjs --offer <id> --group <id> --fill <keys> --leads <n>` | write a line added later for the group's leads that lack it, from saved facts (`list_missing_fields`, `save_variables`; no research) |
 | `node scripts/telltale.mjs <tool> --args <file> --out <file>` | call a Telltale tool from files, one-line summary (needs `TELLTALE_MCP_TOKEN`) |
 | `node scripts/image-batch.mjs --jobs <file>` | generate and upload a memo's pictures from a jobs file, no AI in the loop |
 | `node scripts/usage-audit.mjs --window "name=<from>,<to>"` | token use of the sessions and helpers in a time window |
+| `node scripts/research-save.mjs <lead folder> --send` | a proposal lead's research from its helper files (researcher, account-picker, one per target) saved with `save_research`; one line |
+| `node scripts/proposal-inputs.mjs <lead folder> objects\|seats\|checks` | the input files for a proposal's object-sourcers, seat-writers and fact-checkers (seats and checks carry the campaign's email copy and booking link) |
+| `node scripts/proposal-assemble.mjs <lead folder> [--fix] [--send]` | puts the proposal together, applies the fact-checkers' fixes, merges the verdicts and saves with `save_memo`; names the parts to redo |
+| `node scripts/wait-files.mjs <file> [<file> ...]` | waits until a batch of helpers has written all its output files, so the session wakes once per batch (Bash timeout 600000) |
 
 ## Rules
 
@@ -70,8 +74,8 @@ Skills: `new-campaign`, `setup`, `source`, `ingest`, `research`, `write`, `image
 `reference/danilo-v16-proposal.pdf`); agents
 `researcher`, `account-picker`, `memo-writer`, `seat-writer`, `object-sourcer`, `fact-checker` (all on Claude Sonnet 5.5;
 `memo-writer` at high effort, the rest at medium). Vault skills `obsidian-markdown`, `obsidian-bases`, `json-canvas`, `defuddle`, vendored from
-kepano/obsidian-skills (MIT); graph-spec.md overrides them. Rules for memos and images in `rules/`, one per note; what
-each campaign says about itself and who reads its memos in `offers/<offer id>.md`.
+kepano/obsidian-skills (MIT); graph-spec.md overrides them. Rules for memos and images in `rules/`, one per note. There are no per-campaign briefs: the campaign's setup in
+Telltale is the source.
 
 ### Route first
 
@@ -82,17 +86,17 @@ say so instead of reading around.
 | --- | --- | --- |
 | Start a campaign: Instantly and Sendr drafts, test lead, copy locked in, then Telltale | [/new-campaign](.claude/skills/new-campaign/SKILL.md) | the copy document |
 | Set up or check this machine, a missing tool or connector | [/setup](.claude/skills/setup/SKILL.md) | [SETUP.md](SETUP.md) |
-| Pull leads from GetLeads for a campaign | [/source](.claude/skills/source/SKILL.md) | the campaign's brief in `offers/`, Telltale `sourcing_filters` |
+| Pull leads from GetLeads for a campaign | [/source](.claude/skills/source/SKILL.md) | Telltale `sourcing_filters` |
 | Import a lead file | [/ingest](.claude/skills/ingest/SKILL.md) | nothing in the vault |
 | Split a folder: memo vs no memo, 50/50, custom | [/source](.claude/skills/source/SKILL.md) or [/ingest](.claude/skills/ingest/SKILL.md) (new folder) | nothing in the vault |
-| Research leads | [/research](.claude/skills/research/SKILL.md) | the campaign's brief ("Who reads the memo") |
+| Research leads | [/research](.claude/skills/research/SKILL.md) | nothing in the vault |
 | Write no-memo leads' lines, or a line added later | [/write](.claude/skills/write/SKILL.md) | [memo-voice](rules/memo-voice.md), [email-lines](rules/email-lines.md) |
 | Write `reader` memos | [/write](.claude/skills/write/SKILL.md) | [memo-voice](rules/memo-voice.md), [reader-memo](rules/reader-memo.md), [seat](rules/seat.md) |
-| Write `sends` proposals | [/write](.claude/skills/write/SKILL.md) | [proposal-voice](rules/proposal-voice.md), [proposal-parts](rules/proposal-parts.md), [proposal-seat](rules/proposal-seat.md); the craft: [proposal-copywriting](.claude/skills/proposal-copywriting/SKILL.md) |
+| Write `sends` proposals | [/write](.claude/skills/write/SKILL.md) | [proposal-voice](rules/proposal-voice.md), [proposal-parts](rules/proposal-parts.md), [proposal-seat](rules/proposal-seat.md), [proposal-campaign](rules/proposal-campaign.md); the craft: [proposal-copywriting](.claude/skills/proposal-copywriting/SKILL.md) |
 | Make the pictures | [/images](.claude/skills/images/SKILL.md) | [image-generator](rules/image-generator.md), [gift-images](rules/gift-images.md), then [seat-object-image](rules/seat-object-image.md) or [card-image](rules/card-image.md) |
 | Rewrite memos with a note | [/revise](.claude/skills/revise/SKILL.md) | as for writing |
 | Push ready leads (a group, a campaign, how many) | [/push](.claude/skills/push/SKILL.md) | nothing in the vault |
 | Import an Instantly campaign's copy into a lead group | [/import-template](.claude/skills/import-template/SKILL.md) | nothing in the vault |
-| Change a rule, a brief or the vault (the user asked) | [obsidian-markdown](.claude/skills/obsidian-markdown/SKILL.md) | [graph-spec](graph-spec.md), the note itself |
+| Change a rule or the vault (the user asked) | [obsidian-markdown](.claude/skills/obsidian-markdown/SKILL.md) | [graph-spec](graph-spec.md), the note itself |
 | Change `knowledge.base` or draw a canvas | [obsidian-bases](.claude/skills/obsidian-bases/SKILL.md), [json-canvas](.claude/skills/json-canvas/SKILL.md) | [graph-spec](graph-spec.md) |
 | Read a web page's text (research, a missing email or website) | [defuddle](.claude/skills/defuddle/SKILL.md) | nothing in the vault |

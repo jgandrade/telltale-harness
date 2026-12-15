@@ -15,12 +15,6 @@ views:
       - property: file.name
         direction: ASC
   - type: table
-    name: Offers
-    filters:
-      and:
-        - 'type == "offer"'
-    order: [file.name, status, memo_format, summary]
-  - type: table
     name: Open notes
     filters:
       and:

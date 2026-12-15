@@ -4,7 +4,7 @@ type: rule
 status: settled
 summary: Which image generator a picture run uses (.telltale/image-generator.txt) and how to call each one.
 tags: [images]
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # Image generator
@@ -53,6 +53,9 @@ credits run out, stop the pictures and say how many are left to make. Say in the
 prompt, `width: 1536`, `height: 1024` and that file key. It places the image in the file and returns `image.url`.
 Each call uses Figma AI credits: say so in the report. If it answers that credits are used up, stop the pictures and
 say when they reset.
+
+**Never open what was generated.** With any generator, the picture is uploaded without being read, viewed or
+reviewed by a session or helper; the prompts are tested. It is looked at or remade only when the operator asks.
 
 Whatever the generator, the result goes to Telltale the same way: a public https link with `set_memo_image`, or a
 file saved under `inbox/images/` and uploaded with `node scripts/memo-image.mjs --memo <memo_id> --gift <n> --file <path>`.
