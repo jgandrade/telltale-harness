@@ -46,7 +46,7 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
    On a proposal, source only the seats whose object changed, and check the frame plus the seats that changed.
    **Facts already verified keep their verdict:** `save_memo` carries every verdict from the memo's earlier versions,
    so tell the fact-checker which cited facts are already verified (the current version's `checker_report`): it
-   fetches sources only for the new ones and still reads every changed sentence. Send verdicts for new facts only.
+   gives verdicts only for the new ones (from their saved quotes; no web page is opened) and still reads every changed sentence. Send verdicts for new facts only.
 5. Call Telltale `save_memo` with the new draft, the `checker_report` and a `note` that says what changed
    (for example "softer opener per note; added line6"). The memo becomes ready again and leaves the held list.
 6. For memos with Doc comments, call Telltale `resolve_feedback` with `{ "memo_id", "comment_ids" }` after the

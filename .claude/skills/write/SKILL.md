@@ -58,7 +58,7 @@ the folder and pass the group's id as `group_id` to `list_unwritten`.
 6. If any verdict is `failed`, or `unsupported` or `fields` is not empty, send the draft back to `memo-writer` once
    (it runs at high effort), listing the failed facts (remove them from the facts it may use), the unsupported
    sentences and the field problems. Check the new draft again, telling the fact-checker which facts are already
-   verified (it fetches only new ones); merge the first check's verdicts with the new ones for `save_memo`. If it still fails, do not retry: skip the lead and
+   verified (it judges only new ones, and never opens a web page); merge the first check's verdicts with the new ones for `save_memo`. If it still fails, do not retry: skip the lead and
    report it for human review, with what failed. Redo only the step that failed; never rerun research or the whole
    run to fix one memo.
 7. Call Telltale `save_memo` with `lead_id`, the draft fields with the full `seat` and
@@ -102,7 +102,7 @@ is a whole proposal, laid out and written like Danilo's v16 proposal ([rules/pro
   started with effort `high`, on that seat alone, with its failed facts removed. When a failed fact is the one a
   seat's hook stands on, the `memo-writer` first picks that seat's new hook (or drops the seat), then the
   `seat-writer` at `high` expands it. Check again only the frame or the seats that changed (keep the verdicts of the
-  rest), and tell the fact-checker which of their facts are already verified: it fetches only the new ones. If anything still fails, do not retry: skip the memo and report it for human review, naming the parts that
+  rest), and tell the fact-checker which of their facts are already verified: it judges only the new ones. If anything still fails, do not retry: skip the memo and report it for human review, naming the parts that
   failed and why.
 - **Files and scripts, not conversation.** Every helper gets an input file and an output path in the lead's run
   folder; the scripts build the inputs and put the outputs together, each printing one line. Never write a helper's
@@ -174,7 +174,7 @@ saved: no new research, no new memo, no new pictures. Pushed leads keep what was
    current `variables` and the `missing` keys; the `fields`, the slots and the campaign's copy (`templates`, and
    `booking_url` and `cta` from `list_offers`). It writes only the missing keys.
 3. One `fact-checker` per batch, told `check: lines`, `fill`, with the same campaign's copy. Facts the memo already cites were verified before
-   (Telltale `get_memo` `version.checker_report`): tell it so; it fetches only the new ones. Redo a failure once, as
+   (Telltale `get_memo` `version.checker_report`): tell it so; it judges only the new ones. Redo a failure once, as
    above.
 4. Save each lead with Telltale `save_variables` `{ "lead_id", "variables": <only the new keys>, "cited_fact_ids",
    "checker_report": { "verdicts": <new facts only> } }`. The memo, its page, Doc and pictures stay as they are.
