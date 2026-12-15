@@ -14,8 +14,7 @@ or look for ids anywhere else. If a tool is missing or fails, stop and report it
 
 0. There is no per-campaign brief: the campaign's setup in Telltale is the source. From `list_offers`, note an empty
    `booking_url` (the page's booking button goes nowhere) or empty `logo_row` and `social_proof` (no proof block on
-   the page); say so at the start and in the report. Keep the campaign's row (`booking_url`, and its `cta` when it
-   has one): with the email copy of step 2 it is **the campaign's copy**, the only source for what a memo says about
+   the page); say so at the start and in the report. Keep the campaign's `booking_url` (each `list_unwritten` item carries it as `campaign`): with the email copy of step 2 it is **the campaign's copy**, the only source for what a memo says about
    us, its ask and its `cta`.
 Folder (optional): if the arguments name a folder, call Telltale `list_folders` with the offer and match it by
 name. Names need not be unique: if several match, show them (kind, filter or file, date made) and ask which one.
@@ -109,8 +108,7 @@ is a whole proposal, laid out and written like Danilo's v16 proposal ([rules/pro
   folder; the scripts build the inputs and put the outputs together, each printing one line. Never write a helper's
   input by hand, never read a helper's output file yourself, and never write your own glue script. In order:
   1. `unwritten.json` (the lead's `list_unwritten` item, with its `fields`), `template-<campaign>.json` (from
-     `get_email_template`, one per copy of its group) and `offer.json` (`node scripts/telltale.mjs list_offers --out
-     <lead dir>/offer.json`: the campaign's `booking_url` and `cta`). Give the `memo-writer` plan these files (they
+     `get_email_template`, one per copy of its group) (its `campaign` carries the campaign's `booking_url`). Give the `memo-writer` plan these files (they
      are the campaign's copy); it writes `plan.json`. The scripts below put the same copy and booking link into
      every seat-writer's and fact-checker's input as `campaign`, so those helpers need nothing more.
   2. `node scripts/proposal-inputs.mjs <lead dir> objects` writes `objects-in-<a>-<b>.json`; one `object-sourcer`

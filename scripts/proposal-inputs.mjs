@@ -9,8 +9,8 @@
  *                                   (outputs check-frame.json, check-seats-<a>-<b>.json)
  * The seats and checks inputs carry `campaign`: the full email copy of every campaign attached to the lead's group
  * (template-<campaign>.json from get_email_template, else the `templates` of the list_unwritten item) and the campaign's
- * booking_url and cta (offer.json: the list_offers reply, or the campaign's own row). It is the only source for what a
- * memo says about us, its ask and its cta.
+ * booking_url (the item's `campaign`). It is the only source for what a memo says about us and its ask; the ask is the
+ * copy's own (Telltale has no separate cta field).
  * Prints one line: the files written. Give each helper its input file and its output file, nothing else.
  *
  *   node scripts/proposal-inputs.mjs <lead folder> objects|seats|checks [--today 2026-12-15]
@@ -47,14 +47,10 @@ const notes = [];
 const campaignCopy = () => {
   const saved = readdirSync(dir).filter((f) => /^template-.+\.json$/.test(f)).sort();
   const copies = saved.length ? saved.map((f) => ({ file: f, copy: read(f) })) : (lead.templates ?? []);
-  let offer = {};
-  if (existsSync(join(dir, "offer.json"))) {
-    const o = read("offer.json");
-    const list = Array.isArray(o) ? o : Array.isArray(o?.offers) ? o.offers : [o];
-    offer = list.find((x) => x && x.id === offerId) ?? (list.length === 1 ? list[0] : null) ?? {};
-  } else notes.push("(no offer.json: the booking link was not passed)");
+  const offer = lead.campaign ?? {};
+  if (!lead.campaign) notes.push("(no campaign in unwritten.json: the booking link was not passed)");
   if (!copies.length) notes.push("(no campaign copy: no template-<campaign>.json and no templates in unwritten.json)");
-  return { name: offer.name ?? null, booking_url: offer.booking_url || null, cta: offer.cta || null, copies };
+  return { name: offer.name ?? null, booking_url: offer.booking_url || null, copies };
 };
 
 if (what === "objects") {
