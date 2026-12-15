@@ -8,7 +8,7 @@
  *
  *   node scripts/run-waves.mjs --offer <offer id> (--folder "<folder name or id>" | --group <group id>)
  *        [--fill <field key,field key>] [--leads 10] [--wave 1] [--parallel 3] [--model sonnet] [--effort medium]
- *        [--retry] [--pictures] [--dry-run]
+ *        [--retry] [--pictures] [--lead-ids <id,id>] [--note "<text>"] [--dry-run]
  *
  * --group claims only that lead group's leads (list_groups). A claimed lead carries its group's mode:
  *   memo     research and the full memo (proposal). No pictures: they are a separate run the operator starts later;
@@ -16,6 +16,9 @@
  *            written lines (save_lines): no proposal, no Doc, no pictures.
  * --pictures makes and uploads only the pictures of memos that already exist and lack them (--leads = how many memos),
  *   one memo per wave: no research, no writing. Not with --fill or --retry.
+ * --lead-ids finishes exactly these leads, one per wave (--leads is ignored): a researched lead with no memo is written
+ *   from its saved research (/write); a memo with a rewrite request is revised (/revise). --note adds the operator's
+ *   words to every wave's task. Not with --fill, --retry or --pictures.
  * --retry claims leads marked "No detail" instead of new ones (claim_leads retry: true), to research them again after
  *   a research rule changed. Not with --fill.
  * --fill (needs --group) writes only the given written fields for the group's leads that lack them (a field added
@@ -44,6 +47,8 @@ const { values: v } = parseArgs({
     effort: { type: "string", default: "medium" },
     retry: { type: "boolean" },
     pictures: { type: "boolean" },
+    "lead-ids": { type: "string" },
+    note: { type: "string" },
     "dry-run": { type: "boolean" },
   },
 });
@@ -55,6 +60,12 @@ if (!v.offer || (!v.folder && !v.group) || (v.fill !== undefined && (!v.group ||
 }
 const filling = fillKeys.length > 0;
 const picturing = !!v.pictures;
+const leadIds = (v["lead-ids"] ?? "").split(",").map((k) => k.trim()).filter(Boolean);
+const named = leadIds.length > 0;
+if (named && (fillKeys.length > 0 || v.retry || v.pictures)) {
+  console.error("--lead-ids cannot be combined with --fill, --retry or --pictures.");
+  process.exit(1);
+}
 if (picturing && (filling || v.retry)) {
   console.error("--pictures cannot be combined with --fill or --retry.");
   process.exit(1);
@@ -102,6 +113,7 @@ const allowed = [
   ...["list_offers", "list_folders", "list_groups", "list_fields", "get_lead", "list_leads", "list_unwritten",
     "get_email_template", "list_missing_fields", "save_variables", "get_memo", "list_memos", "connection_status",
     "pipeline_stats", "list_facts", "list_seats", "retry_doc"].map((t) => T + t),
+  ...(named ? ["list_feedback", "resolve_feedback"].map((t) => T + t) : []),
   ...(picturing ? pictureTools : filling ? [] : [...researchTools, ...newMemoTools]),
 ];
 const blocked = [
@@ -136,6 +148,19 @@ function wavePrompt(n, count, skip, memo) {
   const head = `You are wave ${n} of an automatic run started by the operator, with no person watching: never ask a question.` +
     `\nRead AGENTS.md and MEMORY.md in full first (CLAUDE.md says why).`;
   const tail = (result) => [...common.map((l) => l.replace("<n>", String(n))), `End your final message with exactly one line:`, result];
+  if (named) {
+    return [
+      head,
+      `Task: finish one lead of ${where}: lead_id ${memo}. Work on this lead only; claim no other lead.`,
+      `Look at it first (get_lead, list_unwritten with its folder and group, list_feedback). If it is researched and has no`,
+      `memo, write it from its saved research following CLAUDE.md and the /write skill (use only this lead's list_unwritten`,
+      `item; no new research). If its memo has a rewrite request, follow the /revise skill for this memo only, applying`,
+      `the request's note. Make no picture and take no LinkedIn capture: pictures are a separate run. The operator already`,
+      `said yes to writing for this run.`,
+      ...(v.note ? [`The operator's note for this run: ${v.note}`] : []),
+      ...tail(`RESULT {"done":[{"name":"","company":"","mode":"memo","seats":0,"page_url":"","doc_url":"","lines":{}}],"skipped":[{"name":"","reason":""}],"held":[{"name":"","reason":""}],"no_more_leads":false}`),
+    ].join("\n");
+  }
   if (picturing) {
     return [
       head,
@@ -244,7 +269,8 @@ function nextMemo() {
   return m;
 }
 
-const target = Number(v.leads);
+const target = named ? leadIds.length : Number(v.leads);
+const idQueue = [...leadIds];
 const size = Number(v.wave);
 const width = Math.max(1, Number(v.parallel));
 let done = 0;
@@ -268,7 +294,8 @@ async function worker() {
   while (!stop && done + inFlight < target) {
     const count = Math.min(size, target - done - inFlight);
     if (count <= 0) break;
-    const memo = picturing ? nextMemo() : undefined;
+    const memo = named ? idQueue.shift() : picturing ? nextMemo() : undefined;
+    if (named && !memo) break;
     if (picturing && !memo) {
       if (!inFlight) console.log("no more memos lacking pictures");
       break;
@@ -291,7 +318,7 @@ async function worker() {
       `${r.cost_usd != null ? `, $${r.cost_usd.toFixed(2)} equiv` : ""}${r.result ? "" : ` (no RESULT line, exit ${r.code}: see wave-${k}.json)`}`);
     emptyInARow = d.length ? 0 : emptyInARow + 1;
     if (!r.result || r.result.no_more_leads) stop = true;
-    else if (!stop && d.length === 0 && (filling || emptyInARow >= 5)) {
+    else if (!named && !stop && d.length === 0 && (filling || emptyInARow >= 5)) {
       stop = true;
       if (!filling) console.log(`stopping: ${emptyInARow} waves in a row finished nobody (see their skipped and held reasons)`);
     }
