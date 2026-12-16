@@ -55,3 +55,24 @@ the old run per lead.
 
 If it works: update `/research`, `/write`, `/images` and `pipeline.md` to this design, trim the always-loaded notes,
 add a MEMORY.md decision, and re-measure on a batch of 5.
+
+## 2026-12-16: the orchestrating conversation removed
+
+The audit of the 2026-12-15 waves (one lead per headless session, helpers as subagents) found the session itself was
+the cost: 70 to 86 steps, each re-reading 90K to 259K tokens (43K of system prompt and tool lists, 47K of AGENTS.md,
+MEMORY.md and two skills, then every helper's brief, launch reply and finish notice): 11M to 16M of a lead's 19M to
+25M tokens. The 75 helpers together were 7M to 9M.
+
+| | 2026-12-15 (conversation-driven wave) | 2026-12-16 (`lead-run.mjs`) |
+| --- | --- | --- |
+| Tokens read per proposal | 19M to 25M | 2.15M (24 seats), 2.6M (18 seats) |
+| Of which the orchestrator | 11M to 16M | 0 |
+| Writers and checkers | 3.8M | 0.4M to 0.5M |
+| Time per lead | 31 to 37 minutes | 13 to 14 minutes |
+| Proposals lost after a failed redo | 3 of 6 | 0 of 3 (two were held by bugs in the new script, since fixed) |
+
+What changed: each helper is its own headless session started by the script (`scripts/lib/helper.mjs`: `--safe-mode`,
+the agent file as system prompt, the notes and input in the message, the answer as the reply: about 700 tokens to
+start, one step for a writer or checker); claims are narrowed to their quotes before saving; the fact-checker's
+fixes are applied by script. What is left: the account-picker is about half of a lead (0.9M to 1.5M, 49 to 84
+steps); helpers are now told to make their tool calls together, not yet measured.

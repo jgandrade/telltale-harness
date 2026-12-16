@@ -101,7 +101,8 @@ if (what === "checks") {
     check: "frame", offer_id: offerId, campaign, prospect: lead.prospect, fields: lead.fields,
     facts: (lead.facts ?? []).filter((f) => !f.target_id),
     memo: { ...frame, sends: frameSends },
-    seat_targets: (lead.targets ?? []).map(({ id, position, name, title, company }) => ({ id, position, name, title, company })),
+    // With their facts: a frame line may be about one seat's person (a seat teaser, the first bet, Part B's example).
+    seat_targets: (lead.targets ?? []).map(({ id, position, name, title, company, facts }) => ({ id, position, name, title, company, facts: (facts ?? []).map(({ id, claim, quote }) => ({ id, claim, quote })) })),
   }));
   for (const [a, b] of groups(seats.length, 5)) {
     const part = seats.slice(a, b);

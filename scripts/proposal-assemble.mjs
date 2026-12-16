@@ -4,11 +4,13 @@
  * files (seats-*.json), seats in the plan's order, without `hook`; every `checks` merged; `dropped` kept out of the
  * memo (reported instead). Writes draft.json (the memo fields) and prints one line per step.
  *
- *   node scripts/proposal-assemble.mjs <lead folder> [--fix] [--save [--verdicts <file>]] [--send]
+ *   node scripts/proposal-assemble.mjs <lead folder> [--fix [--checks <file,file>]] [--save [--verdicts <file>]] [--send]
  *
  * --fix   applies the fact-checkers' replacement wording: each `unsupported` item of check-*.json with `text` and `fix`
- *         is replaced in its seat (by target_id) or, without one, in the frame. Lists any fix it could not apply:
- *         only those go back to a writer.
+ *         is replaced in its seat (by target_id) or, without one, in the frame (a `fix` of "" removes the line), and
+ *         each `fields` item with a `fix` replaces that written value. Lists any fix it could not apply and writes
+ *         them to fix-left.json ([{ file, target_id, where, text, problem }]): only those go back to a writer.
+ *         --checks limits it to the named check files (a second pass after a redo).
  * --save  merges the verdicts of every check-*.json (a later file wins for the same fact) or reads --verdicts, and
  *         writes save-memo.json for Telltale save_memo (lead_id from unwritten.json, gift_ideas []). Exit 2, with no
  *         file written, when a verdict failed (names the seats to redo) or a cited fact has no verdict.
@@ -23,7 +25,7 @@ import { parseArgs } from "node:util";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { fix: { type: "boolean" }, save: { type: "boolean" }, verdicts: { type: "string" }, send: { type: "boolean" } },
+  options: { fix: { type: "boolean" }, checks: { type: "string" }, save: { type: "boolean" }, verdicts: { type: "string" }, send: { type: "boolean" } },
 });
 const dir = positionals[0];
 if (!dir) {
@@ -68,17 +70,37 @@ if (later && existsSync(join(dir, "draft.json"))) {
 
 if (values.fix) {
   const replaceIn = (v, from, to, hit) => {
-    if (typeof v === "string") return v.includes(from) ? (hit.n++, v.split(from).join(to)) : v;
-    if (Array.isArray(v)) return v.map((x) => replaceIn(x, from, to, hit));
+    if (typeof v === "string") return v.includes(from) ? (hit.n++, v.split(from).join(to).replace(/ {2,}/g, " ").trim()) : v;
+    // A line a fix emptied is removed from its list (a `why` line, a `first_bet` line).
+    if (Array.isArray(v)) return v.map((x) => replaceIn(x, from, to, hit)).filter((x, i) => !(x === "" && v[i] !== ""));
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, replaceIn(x, from, to, hit)]));
     return v;
   };
   let applied = 0;
   const left = [];
-  for (const f of checkFiles()) {
-    for (const u of read(f).unsupported ?? []) {
-      if (!u.text || typeof u.fix !== "string") {
-        left.push(`${f}: ${u.target_id ?? "frame"} (no fix given)`);
+  const leftItems = [];
+  const only = values.checks ? new Set(values.checks.split(",").map((x) => x.trim())) : null;
+  const seatTarget = (u) => {
+    // An older check lists a plain sentence starting "seat N:": find that seat's target.
+    const n = typeof u === "string" ? u.match(/^seat (\d+)/i)?.[1] : null;
+    return n ? memo.sends.seats[Number(n) - 1]?.target_id ?? null : null;
+  };
+  for (const f of checkFiles().filter((x) => !only || only.has(x))) {
+    const check = read(f);
+    for (const fld of check.fields ?? []) {
+      if (typeof fld.fix === "string" && fld.fix && memo.variables && fld.key in memo.variables) {
+        memo.variables[fld.key] = fld.fix;
+        applied++;
+      } else {
+        left.push(`${f}: frame field ${fld.key} (no fix given)`);
+        leftItems.push({ file: f, target_id: null, where: `variables.${fld.key}`, text: fld.value ?? "", problem: fld.problem ?? "" });
+      }
+    }
+    for (const u of check.unsupported ?? []) {
+      if (typeof u === "string" || !u.text || typeof u.fix !== "string") {
+        const target_id = typeof u === "string" ? seatTarget(u) : u.target_id ?? null;
+        left.push(`${f}: ${target_id ?? "frame"} (no fix given)`);
+        leftItems.push({ file: f, target_id, where: u.where ?? "", text: typeof u === "string" ? u : u.text ?? "", problem: u.problem ?? "" });
         continue;
       }
       const hit = { n: 0 };
@@ -90,11 +112,17 @@ if (values.fix) {
         const fixed = replaceIn({ ...frame, sends: frameSends }, u.text, u.fix, hit);
         memo = { ...fixed, sends: { ...fixed.sends, seats } };
       }
+      // The checker may name the wrong place: look for the words anywhere in the memo before giving up.
+      if (!hit.n) memo = replaceIn(memo, u.text, u.fix, hit);
       if (hit.n) applied++;
-      else left.push(`${f}: ${u.target_id ?? "frame"} "${u.text.slice(0, 60)}"`);
+      else {
+        left.push(`${f}: ${u.target_id ?? "frame"} "${u.text.slice(0, 60)}"`);
+        leftItems.push({ file: f, target_id: u.target_id ?? null, where: u.where ?? "", text: u.text, problem: `${u.problem ?? ""} (suggested: ${u.fix})` });
+      }
     }
   }
   writeFileSync(join(dir, "draft.json"), JSON.stringify(memo, null, 1));
+  writeFileSync(join(dir, "fix-left.json"), JSON.stringify(leftItems, null, 1));
   console.log(`fix: ${applied} applied${left.length ? `; NOT applied (send to a writer): ${left.join("; ")}` : ""}`);
 }
 

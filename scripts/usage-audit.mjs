@@ -8,6 +8,8 @@
  * A window is name=from,to (ISO times, either side may be empty). Each model turn counts once, in the window of its
  * timestamp. "Read" is the conversation a turn re-reads (cache read + cache write + fresh input); it drives most of
  * the cost and the usage limit. Logs: ~/.claude/projects/<this folder's key>/.
+ * The helpers that scripts/lead-run.mjs starts keep no session log: their tokens are read from each lead's
+ * usage.json under .telltale/runs/ and listed as "script helpers".
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -53,6 +55,27 @@ function walk(d, depth) {
   }
 }
 walk(dir, 0);
+// The script engine's helpers (scripts/lib/helper.mjs): one usage.json per lead, each helper with its start time.
+function ledgers(d) {
+  let entries = [];
+  try { entries = readdirSync(d, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    const p = join(d, e.name);
+    if (e.isDirectory()) ledgers(p);
+    else if (e.name === "usage.json") {
+      let j;
+      try { j = JSON.parse(readFileSync(p, "utf8")); } catch { continue; }
+      for (const h of j.helpers ?? []) {
+        const t = Date.parse(h.at);
+        const w = windows.find((w) => t >= w.from && t < w.to);
+        if (!w) continue;
+        const r = ((stats[w.name] ??= {})[`script helpers · ${h.agent}`] ??= { turns: 0, read: 0, out: 0 });
+        r.turns += h.turns ?? 0; r.read += h.read ?? 0; r.out += h.out ?? 0;
+      }
+    }
+  }
+}
+ledgers(join(process.cwd(), ".telltale", "runs"));
 const M = (n) => `${(n / 1e6).toFixed(2)}M`;
 for (const w of windows) {
   const s = stats[w.name] ?? {};

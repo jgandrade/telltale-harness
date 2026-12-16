@@ -1,14 +1,22 @@
 #!/usr/bin/env node
 /**
- * Runs research and writing (and, as its own later run with --pictures, the pictures) for many leads as a series of small, fresh Claude Code sessions ("waves"), so no
- * conversation grows big (a step re-reads the whole conversation, so one long session costs far more than several
- * short ones). Each wave is a headless Sonnet session that does up to --wave leads (default 1: on 2026-12-15 a 3-lead
- * wave of 20-to-30-seat proposals grew to 357K tokens of context and re-read it 173 times) and ends with one RESULT
- * line.
+ * Runs research and writing (and, as its own later run with --pictures, the pictures) for many leads, one lead per
+ * "wave", --parallel at a time, each ending with one RESULT line.
+ *
+ * Two engines:
+ *   script  (research and writing of a proposal campaign, and of any no-memo group) scripts/lead-run.mjs drives the
+ *           lead itself: every helper is its own small headless session and no conversation orchestrates them.
+ *           Measured 2026-12-16: the orchestrating session alone was 11M to 16M of a proposal's 19M to 25M tokens.
+ *   llm     (pictures, --fill, a memo to revise, a `reader` memo) a headless Sonnet session follows the skill, as
+ *           before. It no longer reads AGENTS.md and MEMORY.md or loads the skill list.
+ * --engine script|llm overrides the choice.
  *
  *   node scripts/run-waves.mjs --offer <offer id> (--folder "<folder name or id>" | --group <group id>)
  *        [--fill <field key,field key>] [--leads 10] [--wave 1] [--parallel 3] [--model sonnet] [--effort medium]
- *        [--retry] [--pictures] [--lead-ids <id,id>] [--note "<text>"] [--dry-run]
+ *        [--retry] [--pictures] [--lead-ids <id,id>] [--note "<text>"] [--engine script|llm] [--dry-run]
+ *        [--parallel <leads at once>] [--max-helpers 30] [--helpers <per lead>]
+ * Without --parallel the script engine runs up to 10 leads at once and gives each its share of --max-helpers helper
+ * sessions (3 to 12); the conversation-driven wave runs 3 at a time.
  *
  * --group claims only that lead group's leads (list_groups). A claimed lead carries its group's mode:
  *   memo     research and the full memo (proposal). No pictures: they are a separate run the operator starts later;
@@ -42,13 +50,16 @@ const { values: v } = parseArgs({
     fill: { type: "string" },
     leads: { type: "string", default: "10" },
     wave: { type: "string", default: "1" },
-    parallel: { type: "string", default: "3" },
+    parallel: { type: "string" },
+    "max-helpers": { type: "string", default: "30" },
     model: { type: "string", default: "sonnet" },
     effort: { type: "string", default: "medium" },
     retry: { type: "boolean" },
     pictures: { type: "boolean" },
     "lead-ids": { type: "string" },
     note: { type: "string" },
+    engine: { type: "string" },
+    helpers: { type: "string" },
     "dry-run": { type: "boolean" },
   },
 });
@@ -130,6 +141,29 @@ const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const runDir = join(".telltale", "runs", `waves-${stamp}`);
 mkdirSync(runDir, { recursive: true });
 
+// A folder split into "memo" and "no memo" groups: without --group, only the people with a memo are taken. The
+// email-lines-only people are a different piece of work and are never mixed in by accident (2026-12-16: a run on the
+// whole folder wrote lines for two no-memo people when memos were asked for). Name their group with --group.
+if (v.folder && !v.group && !named && !filling && !picturing && !v["dry-run"]) {
+  const isId = /^[0-9a-f-]{36}$/i.test(v.folder);
+  const hits = tt("list_folders", { offer_id: v.offer }).filter((f) => (isId ? f.id === v.folder : f.name === v.folder));
+  if (hits.length !== 1) {
+    console.error(`${hits.length} folders match "${v.folder}": pass the folder id.`);
+    process.exit(1);
+  }
+  const groups = hits[0].groups ?? [];
+  const memo = groups.filter((g) => g.mode === "memo");
+  if (groups.some((g) => g.mode === "no_memo")) {
+    if (memo.length !== 1) {
+      console.error(`This folder has ${groups.length} groups (${groups.map((g) => `${g.name} [${g.mode}] ${g.id}`).join("; ")}): pass --group <group id>.`);
+      process.exit(1);
+    }
+    v.group = memo[0].id;
+    const others = groups.filter((g) => g.mode === "no_memo").map((g) => `"${g.name}" --group ${g.id}`).join(", ");
+    console.log(`This folder is split into groups: taking only the people with a memo ("${memo[0].name}"). The email-lines-only people are left alone (to run them: ${others}).`);
+  }
+}
+
 const where = v.group
   ? `the lead group ${v.group}${v.folder ? ` (folder "${v.folder}")` : ""} of the campaign ${v.offer}` +
     (filling ? "" : ` (pass group_id ${v.group} to claim_leads and list_unwritten)`)
@@ -146,7 +180,8 @@ const common = [
 
 function wavePrompt(n, count, skip, memo) {
   const head = `You are wave ${n} of an automatic run started by the operator, with no person watching: never ask a question.` +
-    `\nRead AGENTS.md and MEMORY.md in full first (CLAUDE.md says why).`;
+    `\nDo not read AGENTS.md or MEMORY.md: CLAUDE.md and the skill files named below hold everything this task needs.` +
+    `\nA skill named "/x" below is the file .claude/skills/x/SKILL.md: read it with Read (there is no Skill tool here).`;
   const tail = (result) => [...common.map((l) => l.replace("<n>", String(n))), `End your final message with exactly one line:`, result];
   if (named) {
     return [
@@ -208,7 +243,7 @@ function wavePrompt(n, count, skip, memo) {
 function runWave(n, count, skip, memo) {
   return new Promise((resolve) => {
     const args = ["-p", wavePrompt(n, count, skip, memo), "--model", v.model, "--effort", v.effort, "--output-format", "json",
-      "--allowedTools", ...allowed, "--disallowedTools", ...blocked];
+      "--disable-slash-commands", "--allowedTools", ...allowed, "--disallowedTools", ...blocked];
     if (v["dry-run"]) {
       writeFileSync(join(runDir, `wave-${n}.json`), JSON.stringify({ n, dry: true, args }, null, 2));
       return resolve({ n, dry: true, args });
@@ -238,6 +273,37 @@ function runWave(n, count, skip, memo) {
   });
 }
 
+// The script engine: scripts/lead-run.mjs does one lead (or the named one) with no orchestrating conversation.
+function runScriptWave(n, leadId) {
+  return new Promise((resolve) => {
+    const args = ["scripts/lead-run.mjs", "--offer", v.offer, "--dir", join(runDir, `wave-${n}`), "--helpers", helpers,
+      ...(leadId ? ["--lead", leadId] : [...(v.folder ? ["--folder", v.folder] : []), ...(v.group ? ["--group", v.group] : [])]),
+      ...(v.retry ? ["--retry"] : [])];
+    if (v["dry-run"]) {
+      writeFileSync(join(runDir, `wave-${n}.json`), JSON.stringify({ n, dry: true, args }, null, 2));
+      return resolve({ n, dry: true, args });
+    }
+    const child = spawn(process.execPath, args, { env, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("close", (code) => {
+      const line = out.split("\n").reverse().find((l) => l.startsWith("RESULT "));
+      let result = null;
+      try {
+        result = line ? JSON.parse(line.slice(7)) : null;
+      } catch {}
+      const u = result?.usage;
+      const record = { n, engine: "script", code, result, cost_usd: u?.cost_usd, turns: u?.turns, helpers: u?.helpers,
+        usage: u ? { read: u.read, output_tokens: u.out } : undefined, tail: result ? undefined : out.slice(-1500), stderr: err.slice(-800) };
+      writeFileSync(join(runDir, `wave-${n}.json`), JSON.stringify(record, null, 2));
+      writeFileSync(join(runDir, `wave-${n}.log`), err);
+      resolve(record);
+    });
+  });
+}
+
 // --pictures: the runner hands each wave one memo, so parallel waves never take the same one.
 function tt(tool, args) {
   const out = join(runDir, `${tool}-${Date.now()}.json`);
@@ -256,6 +322,22 @@ if (picturing && v.folder && !v["dry-run"]) {
     folderId = hits[0].id;
   }
 }
+// Which engine: the script for research and writing of a proposal campaign (and any run the operator forces with
+// --engine script, such as a no-memo group of a reader campaign); the conversation-driven wave for the rest.
+let engine = v.engine;
+if (!engine) {
+  if (filling || picturing || (named && v.note)) engine = "llm";
+  else if (v["dry-run"]) engine = "script";
+  else {
+    const offer = tt("list_offers", {});
+    const row = (Array.isArray(offer) ? offer : offer.offers ?? []).find((o) => o.id === v.offer);
+    if (!row) {
+      console.error(`No campaign with the id ${v.offer}.`);
+      process.exit(1);
+    }
+    engine = row.memo_format === "sends" ? "script" : "llm";
+  }
+}
 let queue = [];
 const handed = new Set();
 function nextMemo() {
@@ -272,7 +354,13 @@ function nextMemo() {
 const target = named ? leadIds.length : Number(v.leads);
 const idQueue = [...leadIds];
 const size = Number(v.wave);
-const width = Math.max(1, Number(v.parallel));
+// How many leads at once. The script engine runs every lead of a small batch at the same time (up to 10), because a
+// lead's time is mostly waiting on its own slow steps (the account-picker 3 to 6 minutes, the plan about 5), and
+// shares --max-helpers helper sessions among them so the machine and the account are not flooded. Measured
+// 2026-12-16: a lead alone takes 13 minutes; 10 leads 3 at a time took four rounds of that.
+const width = Math.max(1, v.parallel ? Number(v.parallel) : engine === "script" ? Math.min(target, 10) : 3);
+const helpers = String(v.helpers ?? Math.min(12, Math.max(3, Math.floor(Number(v["max-helpers"]) / width))));
+if (engine === "script") console.log(`${width} lead(s) at a time, ${helpers} helpers each`);
 let done = 0;
 let n = 0;
 let stop = false;
@@ -302,7 +390,9 @@ async function worker() {
     }
     const k = ++n;
     inFlight += count;
-    const r = await runWave(k, count, [...skip], memo);
+    let r = engine === "script" ? await runScriptWave(k, named ? memo : undefined) : await runWave(k, count, [...skip], memo);
+    // A named lead the script cannot finish (its memo exists and has a rewrite request) goes to the conversation-driven wave.
+    if (engine === "script" && named && /not researched-and-unwritten/.test(r.result?.held?.[0]?.reason ?? "")) r = await runWave(k, count, [...skip], memo);
     inFlight -= count;
     all.push(r);
     if (r.dry) {
@@ -315,9 +405,16 @@ async function worker() {
     for (const x of [...(r.result?.skipped ?? []), ...(r.result?.held ?? [])]) if (x.lead_id) skip.add(x.lead_id);
     const names = d.map(what).join(", ") || "none";
     console.log(`wave ${k}: ${d.length} done [${names}], ${r.result?.skipped?.length ?? "?"} skipped, ${r.result?.held?.length ?? 0} held` +
-      `${r.cost_usd != null ? `, $${r.cost_usd.toFixed(2)} equiv` : ""}${r.result ? "" : ` (no RESULT line, exit ${r.code}: see wave-${k}.json)`}`);
+      `${r.cost_usd != null ? `, ${r.cost_usd.toFixed(2)} equiv` : ""}${r.usage?.read ? `, ${(r.usage.read / 1e6).toFixed(2)}M tokens read in ${r.helpers} helpers` : ""}` +
+      `${r.result ? "" : ` (no RESULT line, exit ${r.code}: see wave-${k}.json)`}`);
+    for (const x of [...(r.result?.skipped ?? []), ...(r.result?.held ?? [])]) if (x.reason) console.log(`  ${x.name || "?"}: ${x.reason}`);
+    for (const x of d) if (x.page_url) console.log(`  ${x.name}: ${x.page_url}${x.doc_url ? ` | ${x.doc_url}` : " | no Google Doc yet"}${x.dropped?.length ? ` | left out: ${x.dropped.join("; ")}` : ""}`);
     emptyInARow = d.length ? 0 : emptyInARow + 1;
     if (!r.result || r.result.no_more_leads) stop = true;
+    else if (r.result.offline) {
+      stop = true;
+      console.log("stopping: the internet or a service did not answer, so no more people are claimed. Run it again when it is back; the held people keep what was saved.");
+    }
     else if (!named && !stop && d.length === 0 && (filling || emptyInARow >= 5)) {
       stop = true;
       if (!filling) console.log(`stopping: ${emptyInARow} waves in a row finished nobody (see their skipped and held reasons)`);
